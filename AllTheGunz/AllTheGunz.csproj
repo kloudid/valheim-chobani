@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ValheimDir Condition="'$(ValheimDir)'==''">F:\SteamLibrary\steamapps\common\Valheim</ValheimDir>
+    <Managed>$(ValheimDir)\valheim_Data\Managed</Managed>
+    <CoreDir Condition="'$(CoreDir)'==''">$(ValheimDir)\BepInEx\core</CoreDir>
+    <JotunnDll Condition="'$(JotunnDll)'==''">$(ValheimDir)\BepInEx\plugins\Jotunn\Jotunn.dll</JotunnDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\*.cs"/>
+    <EmbeddedResource Include="Art\*9mm.png" LogicalName="%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all"/>
+    <Reference Include="$(Managed)\assembly_*.dll;$(Managed)\UnityEngine*.dll;$(Managed)\Unity.TextMeshPro.dll;$(Managed)\SoftReferenceableAssets.dll;$(Managed)\netstandard.dll;$(CoreDir)\0Harmony.dll;$(CoreDir)\BepInEx.dll;$(JotunnDll)">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
