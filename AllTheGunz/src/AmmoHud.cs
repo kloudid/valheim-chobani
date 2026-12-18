@@ -25,7 +25,7 @@ namespace AllTheGunz
         {
             var player = Player.m_localPlayer;
             var item = player && !player.IsDead() ? player.GetCurrentWeapon() : null;
-            if (!Magazine.IsPistol(item) || item.m_gridPos.y != 0 || !Hud.instance)
+            if (!Magazine.IsFirearm(item) || item.m_gridPos.y != 0 || !Hud.instance)
             {
                 if (tracked != null) Clear();
                 return;
@@ -55,7 +55,7 @@ namespace AllTheGunz
             // Sum all matching stacks and show only the excess as reserve.
             int total = 0;
             foreach (var entry in player.GetInventory().GetAllItems())
-                if (entry.m_shared.m_itemType == Data.ItemType.Ammo && entry.m_shared.m_ammoType == Items.Caliber)
+                if (entry.m_shared.m_itemType == Data.ItemType.Ammo && entry.m_shared.m_ammoType == item.m_shared.m_ammoType)
                     total += entry.m_stack;
             int ready = Magazine.Ready(item, total);
             int spare = total - ready;
@@ -64,7 +64,7 @@ namespace AllTheGunz
                 // One pulse on the downward transition only, never on equip or reload.
                 if (lastReady > 3 && ready == 3 && !Magazine.IsReloading(item))
                     flashStart = Time.time;
-                magazine.text = ready + "<size=78%><color=#DED7C6>/" + Magazine.Capacity + "</color></size>";
+                magazine.text = ready + "<size=78%><color=#DED7C6>/" + Magazine.Capacity(item) + "</color></size>";
                 magazine.color = ready == 0 ? Empty : ready <= 3 ? Gold : Color.white;
                 lastReady = ready;
             }
@@ -123,8 +123,9 @@ namespace AllTheGunz
                 pulse.enabled = false;
                 magazine = Number("Ready", sample, -34f, 60f, 22f);
                 Box(panel, "Divider", new Color(1f, .88f, .63f, .36f), -2f, 1f, 18f);
-                var rounds = Box(panel, "9mm", Color.white, 12f, 24f, 24f);
-                rounds.GetComponent<Image>().sprite = HudArt.Rounds;
+                var rounds = Box(panel, "Ammunition", Color.white, 12f, 24f, 24f);
+                rounds.GetComponent<Image>().sprite = item.m_shared.m_ammoType == Items.RifleCaliber
+                    ? HudArt.RifleRounds : HudArt.Rounds;
                 reserve = Number("Reserve", sample, 44f, 38f, 17f);
                 progress = Box(panel, "Reload", Gold, 0, 0, 3f);
                 progress.anchorMin = progress.anchorMax = Vector2.zero;

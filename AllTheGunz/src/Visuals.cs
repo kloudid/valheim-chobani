@@ -58,7 +58,7 @@ namespace AllTheGunz
             if (!bundle) return;
             var parent = prefab.transform.Find("attach");
             // Some ammo prefabs have only a world model, with no equippable hierarchy.
-            if (!parent && name == "Ammo9mmModel") parent = prefab.transform;
+            if (!parent && name.StartsWith("Ammo")) parent = prefab.transform;
             if (!parent) { logger.LogWarning("Missing attach point for " + name); return; }
             try
             {
@@ -74,6 +74,7 @@ namespace AllTheGunz
                     instance = Object.Instantiate(model, parent, false);
                 }
                 instance.name = name;
+                if (name == "Ironwatch") instance.AddComponent<IronwatchPose>();
                 if (name == "Pistol9mmModel")
                 {
                     instance.AddComponent<PistolPose>();
@@ -90,6 +91,14 @@ namespace AllTheGunz
         internal static void Play(Humanoid owner, bool firing)
         {
             if (!bundle) return;
+            if (Magazine.IsRifle(owner.GetCurrentWeapon()))
+            {
+                var gear = owner.GetVisEquipment();
+                if (!gear || !gear.m_rightHand) return;
+                var rifle = gear.m_rightHand.GetComponentInChildren<IronwatchPose>();
+                if (rifle) rifle.Play(firing);
+                return;
+            }
             if (!firing)
             {
                 var equipment = owner.GetVisEquipment();

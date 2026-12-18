@@ -1,4 +1,4 @@
-"""Create a Windows UnityFS bundle of two binary TextAssets without Unity Editor."""
+"""Create a Windows UnityFS bundle of binary TextAssets without Unity Editor."""
 from pathlib import Path
 from struct import pack
 import hashlib
@@ -12,7 +12,7 @@ from UnityPy.helpers.UnityVersion import UnityVersion
 from UnityPy.streams import EndianBinaryWriter
 
 version = "6000.0.85f2"
-names = ["Ammo9mmModel", "Pistol9mmModel"]
+names = ["Ammo556Model", "Ammo9mmModel", "Ironwatch", "Pistol9mmModel"]
 meshes = [(out/"mesh"/(name+".bytes")).read_bytes() for name in names]
 def align(buf, n=4):
     return buf + bytes(-len(buf) % n)
@@ -39,7 +39,7 @@ for cid, fingerprint in types:
     meta += pack("<i?h", cid, False, -1)+bytes.fromhex(fingerprint)+writer.bytes+bytes(4)
 
 directory = dict(m_Name="allthegunz", m_AssetBundleName="allthegunz", m_Dependencies=[],
-    m_PreloadTable=[pointer(2),pointer(3)], m_MainAsset=info(0), m_RuntimeCompatibility=1,
+    m_PreloadTable=[pointer(i) for i in range(2, 2+len(names))], m_MainAsset=info(0), m_RuntimeCompatibility=1,
     m_Container=[("assets/allthegunz/"+n.lower()+".bytes",info(i)) for i,n in enumerate(names,2)],
     m_IsStreamedSceneAssetBundle=False, m_ExplicitDataLayout=1, m_PathFlags=0, m_SceneHashes=[])
 writer = EndianBinaryWriter(endian="<")

@@ -2,12 +2,12 @@
 
 Each mod has its own build, plugin code, and art directory.
 
-## AllTheGunz 0.1.7
+## AllTheGunz 0.3.3
 
-The first plugin adds `Pistol9mm`, `Ammo9mm`, and the network prefab `ATG_Projectile9mm`.
+AllTheGunz adds the 9mm pistol and the Ironwatch carbine. Each uses its own ammo and projectile prefab.
 The pistol equips in the right hand with the one-handed stance. A procedural
 arm adjustment raises the pistol while aiming and blends over the firing animation while preserving Valheim's attack events.
-Both items use transparent inventory icons rendered from the Blender exports.
+All four items use transparent inventory icons rendered in Blender.
 
 ![AllTheGunz Blender preview](AllTheGunz/Art/Preview.png)
 
@@ -17,15 +17,22 @@ Both items use transparent inventory icons rendered from the Blender exports.
 | --- | --- |
 | [Plugin.cs](AllTheGunz/src/Plugin.cs) | BepInEx entry point, Jötunn dependency, config, patch lifetime |
 | [Items.cs](AllTheGunz/src/Items.cs) | Item clones, ammo type, projectile and Forge recipes |
-| [Magazine.cs](AllTheGunz/src/Magazine.cs) | Semi-auto input, shot counter, reload and cooldown |
+| [Magazine.cs](AllTheGunz/src/Magazine.cs) | Firearm input, shot counter, reload and cooldown |
 | [Visuals.cs](AllTheGunz/src/Visuals.cs) | Optional AssetBundle models, animator triggers, sound and flash |
-| [PistolPose.cs](AllTheGunz/src/PistolPose.cs) | Equipped model alignment and one-handed attack pose |
+| [PistolPose.cs](AllTheGunz/src/PistolPose.cs) | Pistol hand alignment and aiming |
+| [ArmPose.cs](AllTheGunz/src/ArmPose.cs) | Shared arm geometry and easing functions |
+| [IronwatchFire.cs](AllTheGunz/src/IronwatchFire.cs) | Automatic trigger, attack events and stamina |
+| [IronwatchMuzzle.cs](AllTheGunz/src/IronwatchMuzzle.cs) | Local flash and smoke |
+| [IronwatchBrass.cs](AllTheGunz/src/IronwatchBrass.cs) | Pooled casing meshes, scenery collisions and impact sounds |
+| [IronwatchGrip.cs](AllTheGunz/src/IronwatchGrip.cs) | Support wrist and finger poses that blend out during magazine changes |
+| [IronwatchPose.cs](AllTheGunz/src/IronwatchPose.cs) | Rifle carry, shoulder aim, recoil and magazine animation |
+| [IronwatchCamera.cs](AllTheGunz/src/IronwatchCamera.cs) | Right shoulder view while aiming the rifle |
 | [ReloadPose.cs](AllTheGunz/src/ReloadPose.cs) | Local reload animation, arm movement and model part tracks |
 | [AmmoHud.cs](AllTheGunz/src/AmmoHud.cs) | Ready rounds, spare ammunition and reload progress under the equipped slot |
 | [HudArt.cs](AllTheGunz/src/HudArt.cs) | Weathered metal panel and bright 24×24 reserve icon |
 | [ReloadFeedback.cs](AllTheGunz/src/ReloadFeedback.cs) | Synthesized reload sound cues |
 | [PistolAim.cs](AllTheGunz/src/PistolAim.cs) | Hold-to-aim input and camera-facing movement |
-| [Art](AllTheGunz/Art) | Packed Blender scene, generation scripts, two FBX exports and 16×16 PNGs |
+| [Art](AllTheGunz/Art) | Blender scenes, generation scripts, FBX exports and pixel textures |
 | [Unity/Editor](AllTheGunz/Unity/Assets/Editor) | Optional Windows AssetBundle builder |
 
 ### Build and install on Windows
@@ -49,11 +56,13 @@ Both items use transparent inventory icons rendered from the Blender exports.
    devcommands
    spawn Pistol9mm
    spawn Ammo9mm 60
+   spawn Ironwatch
+   spawn Ammo556 90
    ```
 
-4. Equip the pistol. Hold **right mouse** to raise it and face the crosshair. Click **left mouse** once per shot, with or without aiming. Release right mouse to lower it. **Y** reloads and can be changed in
+4. Equip either weapon. Hold **right mouse** to raise it and face the crosshair. Tap **left mouse** for one shot or hold it for automatic fire with Ironwatch. The pistol remains semi-automatic. Release right mouse to lower it. **Y** reloads and can be changed in
    `BepInEx\config\com.chobani.allthegunz.cfg`. Check `BepInEx\LogOutput.log` for
-   `Registered Pistol9mm and Ammo9mm.` if the console cannot find the items.
+   `Registered Pistol9mm, Ammo9mm, Ironwatch and Ammo556.` if the console cannot find the items.
 
 ### Build references
 
@@ -69,9 +78,25 @@ Run `dotnet build AllTheGunz -c Release` with the runtime dependencies installed
 Override `ValheimDir`, `CoreDir` and `JotunnDll` with MSBuild `-p:Name=Value` switches for a mod manager profile.
 This build writes to `AllTheGunz/bin/Release/net472`.
 
-### Balance and in-game checks
+### Ironwatch and 5.56×45mm
 
-* Aim uses the keyboard/mouse Block binding, normally right mouse, while the pistol is equipped. Other items and gamepad blocking keep their normal behavior. Verify that right mouse alone consumes no rounds, turning moves the raised arm, and holding aim through multiple shots keeps it raised.
+The rifle reload takes 1.6 seconds. Watch the support hand move to the waist, return to tap the magazine base and settle beneath the handguard. During sustained fire, the barrel rises by up to 1.65 additional degrees and settles after release. This affects only the animation. The pistol retains its 1.2-second reload.
+
+Fire a burst near a flat floor to check the brass. Casings should spin to the right, bounce with a quiet metallic ping and disappear after three seconds. The shooter sees up to 32 local meshes. They never create inventory items.
+
+![Ironwatch](AllTheGunz/Art/Carbines/Ironwatch.png) ![5.56×45mm rounds](AllTheGunz/Art/Carbines/Ammo556.png)
+
+Ironwatch has a two-handed stance and a 30-round magazine. Holding left mouse targets 10 shots per second at 1 base stamina per shot. With enough stamina and ammo, hold for four seconds and check that exactly 30 rounds were spent. Release to stop early. Use Y to reload. Holding through the reload resumes fire when it finishes. At Forge level 1 it costs 14 Iron, 8 FineWood and 2 LeatherScraps. One Iron and 2 Coal produce 30 red-banded rounds, with a stack limit of 100. The carbine has 36 base pierce plus 16 from the ammo.
+
+With 90 rounds, expect 30/30 ready and 60 in reserve. Switch to the pistol and check that its 9mm count is unchanged. Neither weapon should consume the other caliber.
+
+To test the rifle pose, walk with the rifle across the chest, then hold right-click and fire a few shots. Check that the stock stays near the shoulder and the left hand stays on the fore-end. Reload with Y while holding aim and watch the hand follow the magazine and return. Try aiming beside a wall and switching to the pistol. The shoulder camera moves closer, shifts up to 72 cm and converges on the original sight line at 25 m, so check close-range impacts as well.
+
+[Carbines](AllTheGunz/Art/Carbines) contains the selected rifle, the ammo pickup and two alternate concept models. Only Ironwatch and Ammo556 are used by the new items. Run `ammo.py` and then `icons.py` in Blender background mode to regenerate the ammo and both sprites. Rebuild the DLL and bundle afterward.
+
+### Pistol balance and shared gameplay checks
+
+* Aim uses the keyboard/mouse Block binding, normally right mouse, while either firearm is equipped. Other items and gamepad blocking keep their normal behavior. Verify that right mouse alone consumes no rounds, turning moves the raised arm, and holding aim through multiple shots keeps it raised.
 * Shooter pushback is 20% of the inherited value. Target knockback is unchanged. Test with a stationary character on level ground.
 * Y should reload without opening the radial menu. G remains the game's radial shortcut. Older profiles that still bind reload to G can set `Reload = Y` in the config while Valheim is closed.
 * After firing, press Y with the left hand empty. From behind the character, check the upper-body turn, raised right arm and left-hand reach. Listen for three short cues. A thin gold bar below the pistol's hotbar slot fills over 1.2 seconds and disappears. No reload label appears over the character. Items outside the hotbar use only the animation and sounds. Repeat while holding aim and verify it returns to the crosshair. Test switching items mid-reload to check that moving parts reset. The animation and cues are local to the player.
@@ -86,7 +111,7 @@ This build writes to `AllTheGunz/bin/Release/net472`.
 
 ### Build the Blender assets
 
-The installed test build uses a UnityFS bundle containing two binary TextAssets. [BundledModel.cs](AllTheGunz/src/BundledModel.cs) creates flat-shaded meshes and point-filtered materials from those assets at startup. The exporter preserves separate Magazine and Slide groups for procedural motion. Deploy both the DLL and bundle together. Use the Unity Editor path below for custom animation controllers.
+The installed test build uses a UnityFS bundle containing four binary TextAssets. [BundledModel.cs](AllTheGunz/src/BundledModel.cs) creates flat-shaded meshes and point-filtered materials from those assets at startup. The exporter preserves separate Magazine and Slide groups for procedural motion. Deploy both the DLL and bundle together. Use the Unity Editor path below for custom animation controllers.
 
 To reproduce the bundle without Unity Editor, run the following from the repository root. The first command is only needed on a fresh checkout. It installs the build dependency into the project cache.
 
@@ -95,11 +120,11 @@ To reproduce the bundle without Unity Editor, run the following from the reposit
 .\AllTheGunz\build-assets.ps1 -EditorFree
 ```
 
-The packer reopens the bundle and compares the two embedded models against the exported streams. Both build methods write `AllTheGunz/bin/allthegunz`. Exit the game before replacing the installed files.
+The packer reopens the bundle and compares the four embedded models against the exported streams. Both build methods write `AllTheGunz/bin/allthegunz`. Exit the game before replacing the installed files.
 
 #### Unity Editor build
 
-[Unity](AllTheGunz/Unity) is a Built-in Render Pipeline project pinned to [Unity 6000.0.85f2](https://unity.com/releases/editor/whats-new/6000.0.85f2), matching the installed Valheim player. The project reads the two FBX files and five PNG textures from `AllTheGunz/Art`. No manual asset copying is required.
+[Unity](AllTheGunz/Unity) is a Built-in Render Pipeline project pinned to [Unity 6000.0.85f2](https://unity.com/releases/editor/whats-new/6000.0.85f2), matching the installed Valheim player. The project reads four FBX files and their PNG textures from `AllTheGunz/Art`. No manual asset copying is required.
 
 From the repository root, check the exports using Blender without opening Unity.
 
@@ -115,7 +140,7 @@ With a licensed matching Unity Editor installed, close this project in the Edito
 
 For nonstandard installs, pass `-UnityEditor 'D:\path\Editor\Unity.exe'` or `-Blender 'D:\path\blender.exe'`. The script also accepts the environment variables `UNITY_EDITOR` and `BLENDER_EXE`. The full build can use the existing exports without Blender. To build interactively instead, open `AllTheGunz/Unity` and choose **Tools → AllTheGunz → Build Windows bundle**.
 
-The [builder](AllTheGunz/Unity/Assets/Editor/BuildAllTheGunz.cs) syncs exports into `Assets/AllTheGunz/Generated/Source`, creates point-filtered materials, emissive runes and model prefabs, and builds a Windows x64 bundle. It reloads both prefabs by their runtime names before copying the bundle beside the DLL. The PowerShell command also compares SHA-256 hashes. For batch build errors see `AllTheGunz/Unity/Logs/BuildAssets.log`.
+The [builder](AllTheGunz/Unity/Assets/Editor/BuildAllTheGunz.cs) syncs exports into `Assets/AllTheGunz/Generated/Source`, creates point-filtered materials, emissive runes and model prefabs, and builds a Windows x64 bundle. It reloads all four prefabs by their runtime names before copying the bundle beside the DLL. The PowerShell command also compares SHA-256 hashes. For batch build errors see `AllTheGunz/Unity/Logs/BuildAssets.log`.
 
 Copy **both** `AllTheGunz/bin/AllTheGunz.dll` and the extensionless `AllTheGunz/bin/allthegunz` into your profile's `BepInEx/plugins/AllTheGunz/` and restart the game. Manifests and editor files stay in the project. If a build fails, any previously published bundle may still be present.
 

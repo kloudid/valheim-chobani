@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace AllTheGunz
 {
-    [BepInPlugin(Id, "AllTheGunz", "0.1.7")]
+    [BepInPlugin(Id, "AllTheGunz", "0.3.3")]
     [BepInDependency(Jotunn.Main.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -17,7 +17,7 @@ namespace AllTheGunz
         private void Awake()
         {
             Reload = Config.Bind("Controls", "Reload", new KeyboardShortcut(KeyCode.Y),
-                "Reload the equipped pistol. G opens the radial menu and R holsters.");
+                "Reload the equipped firearm. G opens the radial menu and R holsters.");
             patches.PatchAll(typeof(Plugin).Assembly);
             PrefabManager.OnVanillaPrefabsAvailable += Register;
         }
@@ -30,8 +30,8 @@ namespace AllTheGunz
                 Visuals.Load(Info.Location, Logger);
                 ReloadFeedback.Initialize(Logger);
                 Items.Register();
-                Logger.LogInfo("Pistol ready. Hold block to aim. Reload key " + Reload.Value);
-                Logger.LogInfo("Registered Pistol9mm and Ammo9mm.");
+                Logger.LogInfo("Firearms ready. Hold block to aim. Reload key " + Reload.Value);
+                Logger.LogInfo("Registered Pistol9mm, Ammo9mm, Ironwatch and Ammo556.");
                 HudArt.Prepare();
                 Logger.LogInfo("Prepared textured ammo HUD and bright reserve icon.");
             }

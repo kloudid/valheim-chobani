@@ -9,6 +9,7 @@ namespace AllTheGunz
         private static readonly float[] Beats = { .25f, .64f, .795f };
         private static readonly AudioClip[] Clips = new AudioClip[3];
         private static AudioSource source;
+        private static AudioClip brassPing;
 
         internal static void Initialize(ManualLogSource log)
         {
@@ -29,6 +30,8 @@ namespace AllTheGunz
                     if (groups.Length > 0) source.outputAudioMixerGroup = groups[0];
                 }
                 log.LogInfo("Prepared three reload sound cues.");
+                try { brassPing = Click("Ironwatch brass", 3130f, .26f, .015f); }
+                catch (System.Exception e) { log.LogWarning("Brass audio unavailable: " + e.Message); }
             }
             catch (System.Exception error)
             {
@@ -81,8 +84,16 @@ namespace AllTheGunz
             source.PlayOneShot(Clips[next++], volume);
         }
 
+        internal static void PlayBrass()
+        {
+            if (!source || !brassPing) return;
+            float volume = source.outputAudioMixerGroup ? 1f : Mathf.Clamp01(AudioMan.GetSFXVolume());
+            source.PlayOneShot(brassPing, volume * .42f);
+        }
+
         internal static void Dispose()
         {
+            if (brassPing) Object.Destroy(brassPing);
             if (source) Object.Destroy(source.gameObject);
             foreach (var clip in Clips) if (clip) Object.Destroy(clip);
         }

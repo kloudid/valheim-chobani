@@ -37,11 +37,11 @@ namespace AllTheGunz
                     if (reader.BaseStream.Position != reader.BaseStream.Length)
                         throw new InvalidDataException("Unexpected mesh data");
                 }
-                if (name == "Pistol9mmModel")
+                if (name == "Pistol9mmModel" || name == "Ironwatch")
                 {
                     var marker = new GameObject("Muzzle").transform;
                     marker.SetParent(model.transform, false);
-                    marker.localPosition = new Vector3(0, .073f, .18f);
+                    marker.localPosition = name == "Ironwatch" ? new Vector3(0, .0786f, .568f) : new Vector3(0, .073f, .18f);
                 }
                 return model;
             }

@@ -25,3 +25,19 @@ for name in sorted(seen):
     if tuple(image.size) != (16, 16):
         raise ValueError(f"Expected a 16x16 texture for {name}")
 print("All five textures decoded successfully.")
+
+folder = art / "Carbines"
+for item, model in (("Ironwatch", "Ironwatch"), ("Ammo556", "Ammo556Model")):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(folder / (model + ".fbx")), use_image_search=False)
+    meshes = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
+    assert meshes and all(ob.data.uv_layers and len(ob.material_slots)==1 for ob in meshes)
+    if item=="Ironwatch":
+        assert all(bpy.data.objects.get(node) for node in ("Magazine", "Muzzle"))
+    for ob in meshes:
+        tex = bpy.data.images.load(str(folder / (ob.active_material.name+".png")),check_existing=False)
+        assert tuple(tex.size)==(32,32)
+    icon = bpy.data.images.load(str(folder / (item+".png")),check_existing=False)
+    alpha = icon.pixels[:][3::4]
+    assert tuple(icon.size)==(128,128) and min(alpha)==0 and max(alpha)==1
+    print(item, "FBX, textures and transparent icon verified")

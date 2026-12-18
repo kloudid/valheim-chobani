@@ -5,16 +5,18 @@ namespace AllTheGunz
     // Generate once and reuse across weapon swaps. The inventory keeps its original sprite.
     internal static class HudArt
     {
-        private static Sprite plate, rounds;
+        private static Sprite plate, rounds, rifleRounds;
 
         internal static void Prepare()
         {
             if (!plate) plate = MakePlate();
             if (!rounds && Items.RoundIcon) rounds = MakeRounds(Items.RoundIcon.texture);
+            if (!rifleRounds && Items.RifleRoundIcon) rifleRounds = MakeRounds(Items.RifleRoundIcon.texture);
         }
 
         internal static Sprite Plate { get { return plate; } }
         internal static Sprite Rounds { get { return rounds ? rounds : Items.RoundIcon; } }
+        internal static Sprite RifleRounds { get { return rifleRounds ? rifleRounds : Items.RifleRoundIcon; } }
 
         private static Sprite Finish(Texture2D texture, string name, FilterMode filter)
         {
@@ -94,13 +96,13 @@ namespace AllTheGunz
 
         internal static void Dispose()
         {
-            foreach (var sprite in new[] { plate, rounds })
+            foreach (var sprite in new[] { plate, rounds, rifleRounds })
             {
                 if (!sprite) continue;
                 Object.Destroy(sprite.texture);
                 Object.Destroy(sprite);
             }
-            plate = rounds = null;
+            plate = rounds = rifleRounds = null;
         }
     }
 }

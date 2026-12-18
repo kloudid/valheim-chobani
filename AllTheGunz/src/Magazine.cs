@@ -7,21 +7,27 @@ namespace AllTheGunz
     internal static class Magazine
     {
         private const string Key = Plugin.Id + ".shots";
-        internal const int Capacity = 15;
+        internal static int Capacity(Data item) { return item.m_shared.m_ammoType == Items.RifleCaliber ? 30 : 15; }
         private static int spentBeforeReload;
         private static Data reloadingItem;
-        private const float ReloadDuration = 1.2f;
+        private static float reloadDuration = 1.2f;
         private static float readyAt;
         private static float reloadUntil;
         internal static bool Reloading { get { return Time.time < reloadUntil; } }
         internal static float ReloadProgress
         {
-            get { return Mathf.Clamp01(1f - (reloadUntil - Time.time) / ReloadDuration); }
+            get { return Mathf.Clamp01(1f - (reloadUntil - Time.time) / reloadDuration); }
         }
-        internal static bool IsPistol(Data item)
+        internal static bool IsRifle(Data item)
         {
-            return item != null && item.m_shared.m_itemType == Data.ItemType.OneHandedWeapon
-                && item.m_shared.m_ammoType == Items.Caliber;
+            return item != null && item.m_shared.m_itemType == Data.ItemType.TwoHandedWeapon
+                && item.m_shared.m_ammoType == Items.RifleCaliber;
+        }
+
+        internal static bool IsFirearm(Data item)
+        {
+            return item != null && ((item.m_shared.m_itemType == Data.ItemType.OneHandedWeapon
+                && item.m_shared.m_ammoType == Items.Caliber) || IsRifle(item));
         }
 
         private static int Shots(Data item)
@@ -29,7 +35,7 @@ namespace AllTheGunz
             string value;
             int count;
             return item.m_customData.TryGetValue(Key, out value) && int.TryParse(value, out count)
-                ? Mathf.Clamp(count, 0, Capacity) : 0;
+                ? Mathf.Clamp(count, 0, Capacity(item)) : 0;
         }
 
         internal static bool IsReloading(Data item)
@@ -40,7 +46,7 @@ namespace AllTheGunz
         internal static int Ready(Data item, int total)
         {
             int spent = IsReloading(item) ? spentBeforeReload : Shots(item);
-            return System.Math.Min(total, Capacity - spent);
+            return System.Math.Min(total, Capacity(item) - spent);
         }
 
         internal static void Reload(Player player)
@@ -48,28 +54,41 @@ namespace AllTheGunz
             if (!player || player.IsDead() || player.InAttack() || Time.time < readyAt ||
                 !(bool)AccessTools.Method(typeof(Player), "TakeInput").Invoke(player, null)) return;
             var item = player.GetCurrentWeapon();
-            if (!IsPistol(item) || Shots(item) == 0) return;
-            if (player.GetInventory().GetAmmoItem(Items.Caliber, null) == null)
+            if (!IsFirearm(item) || Shots(item) == 0) return;
+            if (player.GetInventory().GetAmmoItem(item.m_shared.m_ammoType, null) == null)
             {
-                player.Message(MessageHud.MessageType.Center, "No 9mm rounds");
+                player.Message(MessageHud.MessageType.Center, item.m_shared.m_ammoType == Items.RifleCaliber
+                    ? "No 5.56×45mm rounds" : "No 9mm rounds");
                 return;
             }
             // Inventory remains the sole source of ammo. Never deduct a second time here.
             spentBeforeReload = Shots(item);
             reloadingItem = item;
             item.m_customData.Remove(Key);
-            readyAt = reloadUntil = Time.time + ReloadDuration;
+            reloadDuration = IsRifle(item) ? 1.6f : 1.2f;
+            readyAt = reloadUntil = Time.time + reloadDuration;
             Visuals.Play(player, false);
         }
 
-        // Suppress vanilla hold-to-repeat only while processing pistol input.
+        internal static bool CoolingDown { get { return Time.time + .00001f < readyAt; } }
+
+        // Keep the pistol's one-shot input. The rifle never buffers a shot on release.
         [HarmonyPatch(typeof(Player), "PlayerAttackInput")]
-        private static class SemiAuto
+        private static class FireInput
         {
-            private static void Prefix(Player __instance, ref bool ___m_attackHold, out bool __state)
+            private static bool Prefix(Player __instance, bool ___m_attack, ref bool ___m_attackHold,
+                ref float ___m_queuedAttackTimer, out bool __state)
             {
                 __state = ___m_attackHold;
-                if (__state && IsPistol(__instance.GetCurrentWeapon())) ___m_attackHold = false;
+                var weapon = __instance.GetCurrentWeapon();
+                if (__instance == Player.m_localPlayer && IsRifle(weapon))
+                {
+                    ___m_queuedAttackTimer = 0f;
+                    IronwatchFire.Input(__instance, ___m_attack, ___m_attackHold);
+                    return false;
+                }
+                if (__state && IsFirearm(weapon)) ___m_attackHold = false;
+                return true;
             }
             private static void Postfix(ref bool ___m_attackHold, bool __state)
             {
@@ -82,9 +101,9 @@ namespace AllTheGunz
         {
             private static bool Prefix(Humanoid character, Data weapon)
             {
-                if (character != Player.m_localPlayer || !IsPistol(weapon)) return true;
-                if (Time.time < readyAt) return false;
-                if (Shots(weapon) < Capacity) return true;
+                if (character != Player.m_localPlayer || !IsFirearm(weapon)) return true;
+                if (IsRifle(weapon) ? CoolingDown : Time.time < readyAt) return false;
+                if (Shots(weapon) < Capacity(weapon)) return true;
                 character.Message(MessageHud.MessageType.Center, "Reload [" + Plugin.Reload.Value + "]");
                 return false;
             }
@@ -95,16 +114,16 @@ namespace AllTheGunz
         {
             private static bool Prefix(Data ___m_weapon, Humanoid ___m_character)
             {
-                return ___m_character != Player.m_localPlayer || !IsPistol(___m_weapon) ||
-                    (Time.time >= readyAt && Shots(___m_weapon) < Capacity);
+                return ___m_character != Player.m_localPlayer || !IsFirearm(___m_weapon) ||
+                    ((IsRifle(___m_weapon) ? !CoolingDown : Time.time >= readyAt) && Shots(___m_weapon) < Capacity(___m_weapon));
             }
 
             private static void Postfix(bool __result, Data ___m_weapon, Humanoid ___m_character)
             {
-                if (!__result || ___m_character != Player.m_localPlayer || !IsPistol(___m_weapon)) return;
+                if (!__result || ___m_character != Player.m_localPlayer || !IsFirearm(___m_weapon)) return;
                 int spent = Shots(___m_weapon) + 1;
                 ___m_weapon.m_customData[Key] = spent.ToString();
-                readyAt = Time.time + 0.18f;
+                readyAt = Time.time + (IsRifle(___m_weapon) ? IronwatchFire.Interval : .18f);
                 Visuals.Play(___m_character, true);
             }
         }

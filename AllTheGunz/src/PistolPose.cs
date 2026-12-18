@@ -41,12 +41,6 @@ namespace AllTheGunz
             }
         }
 
-        private static void Point(Transform joint, Transform child, Vector3 direction, float weight)
-        {
-            var delta = Quaternion.FromToRotation(child.position - joint.position, direction);
-            joint.rotation = Quaternion.Slerp(Quaternion.identity, delta, weight) * joint.rotation;
-        }
-
         private void LateUpdate()
         {
             if (!player || !hand || player.IsDead() || player.IsSwimming() || player.IsAttached()
@@ -70,15 +64,15 @@ namespace AllTheGunz
             var aim = player.GetLookDir().normalized;
             if (aim.sqrMagnitude < .5f) return;
             var right = player.transform.right;
-            Point(shoulder, elbow, aim - Vector3.up * .23f + right * .08f, raised);
-            Point(elbow, hand, aim + Vector3.up * .11f - right * .12f, raised);
+            ArmPose.Point(shoulder, elbow, aim - Vector3.up * .23f + right * .08f, raised);
+            ArmPose.Point(elbow, hand, aim + Vector3.up * .11f - right * .12f, raised);
             var target = Quaternion.LookRotation(aim, Vector3.up);
             var adjustment = target * Quaternion.Inverse(transform.rotation);
             hand.rotation = Quaternion.Slerp(Quaternion.identity, adjustment, raised) * hand.rotation;
             if (leftArm && leftArm.name == "LeftArm" && leftElbow && leftHand)
             {
-                Point(leftArm, leftElbow, Vector3.down - right * .2f, raised);
-                Point(leftElbow, leftHand, Vector3.down + player.transform.forward * .55f, raised);
+                ArmPose.Point(leftArm, leftElbow, Vector3.down - right * .2f, raised);
+                ArmPose.Point(leftElbow, leftHand, Vector3.down + player.transform.forward * .55f, raised);
             }
         }
     }

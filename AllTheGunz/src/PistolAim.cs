@@ -9,7 +9,7 @@ namespace AllTheGunz
         internal static bool Held(Player player)
         {
             return player && player == aiming && player == Player.m_localPlayer &&
-                Magazine.IsPistol(player.GetCurrentWeapon());
+                Magazine.IsFirearm(player.GetCurrentWeapon());
         }
 
         internal static bool Active(Player player) { return !Magazine.Reloading && Held(player); }
@@ -25,7 +25,7 @@ namespace AllTheGunz
                 if (__instance != Player.m_localPlayer) return;
                 aiming = null;
                 if (!blockHold || jump || dodge || ZInput.IsGamepadActive() ||
-                    !Magazine.IsPistol(__instance.GetCurrentWeapon())) return;
+                    !Magazine.IsFirearm(__instance.GetCurrentWeapon())) return;
 
                 // Also clear a latched block when toggle-block is enabled.
                 block = blockHold = ___m_blocking = false;

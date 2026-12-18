@@ -23,6 +23,9 @@ $references = @("$fx\mscorlib.dll","$fx\System.dll","$fx\System.Core.dll","$mana
     (Get-ChildItem "$managed\UnityEngine*.dll","$managed\assembly_*.dll","$managed\SoftReferenceableAssets.dll").FullName
 $options = $references | ForEach-Object { "/reference:$_" }
 $options += Get-ChildItem "$PSScriptRoot\Art\*9mm.png" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+foreach ($name in 'Ironwatch','Ammo556') {
+    $options += "/resource:$PSScriptRoot\Art\Carbines\$name.png,$name.png"
+}
 $dll = "$PSScriptRoot\bin\AllTheGunz.dll"
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library /nostdlib /noconfig /optimize+ "/out:$dll" $options (Get-ChildItem "$PSScriptRoot\src\*.cs").FullName
 if ($LASTEXITCODE) { throw 'Compilation failed' }

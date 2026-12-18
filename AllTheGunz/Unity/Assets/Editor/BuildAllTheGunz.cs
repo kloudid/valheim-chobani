@@ -10,7 +10,7 @@ public static class BuildAllTheGunz
     const string Generated = Root + "Generated/";
     const string Source = Generated + "Source/";
     const string Bundle = "allthegunz";
-    static readonly string[] Models = {"Pistol9mmModel", "Ammo9mmModel"};
+    static readonly string[] Models = {"Pistol9mmModel", "Ammo9mmModel", "Ironwatch", "Ammo556Model"};
 
     [MenuItem("Tools/AllTheGunz/Build Windows bundle")]
     public static void Build()
@@ -19,6 +19,8 @@ public static class BuildAllTheGunz
         Directory.CreateDirectory(Source);
         foreach (string model in Models) Sync(model + ".fbx");
         foreach (string id in new[] {"Amber", "FrostSteel", "Oxblood", "Rune", "StormIron"})
+            Sync(id + ".png");
+        foreach (string id in new[] {"BluedIron", "Coal", "Heartwood", "Ivory", "Lichen", "Nickel", "OldGold", "Vermilion"})
             Sync(id + ".png");
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         var paths = new List<string>();
@@ -67,6 +69,7 @@ public static class BuildAllTheGunz
     static void Sync(string file)
     {
         string src = Path.Combine("../Art", file);
+        if (!File.Exists(src)) src = Path.Combine("../Art/Carbines", file);
         string dst = Source + file;
         if (!File.Exists(src)) throw new FileNotFoundException(src);
         if (!File.Exists(dst) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(src), File.ReadAllBytes(dst)))
