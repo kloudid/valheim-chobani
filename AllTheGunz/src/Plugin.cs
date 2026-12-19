@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace AllTheGunz
 {
-    [BepInPlugin(Id, "AllTheGunz", "0.5.6")]
+    [BepInPlugin(Id, "AllTheGunz", "0.6.2")]
     [BepInDependency(Jotunn.Main.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -37,6 +37,12 @@ namespace AllTheGunz
                 Logger.LogInfo("Registered Pistol9mm, Ammo9mm, Ironwatch, Ammo556 and Nightguard.");
                 HudArt.Prepare();
                 Logger.LogInfo("Prepared textured ammo HUD and bright reserve icon.");
+            }
+            catch (System.Exception error) { Logger.LogError(error); }
+            try
+            {
+                NightguardArmor.Register();
+                Logger.LogInfo("Registered NightguardHelmet, NightguardChest and NightguardLegs.");
             }
             catch (System.Exception error) { Logger.LogError(error); }
         }

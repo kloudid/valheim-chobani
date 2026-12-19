@@ -2,11 +2,11 @@
 
 Each mod has its own build, plugin code, and art directory.
 
-## AllTheGunz 0.5.3
+## AllTheGunz 0.6.2
 
 AllTheGunz adds the 9mm pistol and the Ironwatch carbine. Each uses its own ammo and projectile prefab.
 The pistol uses one equipment slot. The character carries it low, braces it with a free left hand when aiming and keeps a one-handed grip when the left hand is occupied. Each shot drives a short wrist kick, a muzzle flash and a moving slide.
-All five items use transparent inventory icons rendered in Blender.
+All eight items use transparent inventory icons rendered in Blender.
 
 ![AllTheGunz Blender preview](AllTheGunz/Art/Preview.png)
 
@@ -47,7 +47,7 @@ All five items use transparent inventory icons rendered in Blender.
 
 2. Install [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) and
    [Jötunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/) in the same game profile.
-   Copy only `AllTheGunz\bin\AllTheGunz.dll` into that profile's `BepInEx\plugins\AllTheGunz\`.
+   Copy `AllTheGunz\bin\AllTheGunz.dll` and the `allthegunz` AssetBundle into that profile's `BepInEx\plugins\AllTheGunz\`.
    Create the folder if needed. Without the bundle the game uses vanilla models with custom icons.
 3. Add `-console` to the Steam launch options, start the modded profile, enter a single-player test world
    and press **F5**. See [Valheim's developer mode guide](https://valheim.com/support/how-to-enable-developer-mode/).
@@ -55,6 +55,9 @@ All five items use transparent inventory icons rendered in Blender.
 
    ```text
    devcommands
+   spawn NightguardHelmet
+   spawn NightguardChest
+   spawn NightguardLegs
    spawn Nightguard
    spawn Pistol9mm
    spawn Ammo9mm 60
@@ -65,6 +68,30 @@ All five items use transparent inventory icons rendered in Blender.
 4. Equip either weapon. Hold **right mouse** to raise it and face the crosshair. Tap **left mouse** for one shot or hold it for automatic fire with Ironwatch. The pistol remains semi-automatic. Release right mouse to lower it. **Y** reloads and can be changed in
    `BepInEx\config\com.chobani.allthegunz.cfg`. Check `BepInEx\LogOutput.log` for
    `Registered Pistol9mm, Ammo9mm, Ironwatch, Ammo556 and Nightguard.` if the console cannot find the items.
+
+### Nightguard riot armor
+
+Equip each piece independently. Each provides 18 armor and 1,500 durability at quality 1.
+The level 2 Forge recipes each use 2 Coal plus the materials below.
+
+| Slot | Iron | Leather scraps | Movement |
+| --- | ---: | ---: | ---: |
+| Helmet | 8 | 3 | No change |
+| Chest | 14 | 6 | −4% |
+| Legs | 12 | 5 | −4% |
+
+Test the stowed shield and pistol with R, guarded shots and the Y belt reload.
+Switch to Ironwatch to check stock placement and the support hand during sustained fire.
+The chest adjusts the harness and stock, and the legs lift the pistol belt.
+Removing the relevant piece restores normal placement.
+
+The selected [Nightguard models](AllTheGunz/Art/RiotArmor) use rigid joint attachments.
+The chest supplies the black combat shirt and articulated glove texture. The legs
+supply matching trousers and reinforced soles. These layers use the native body
+material slots so changing either item clears its fabric independently.
+Run `RiotArmor/icons.py` and then `Art/export_meshes.py` in Blender background mode.
+Run `Art/pack_bundle.py` with UnityPy or use the Unity Editor builder after mesh export.
+Rebuild the DLL to embed the icons. The two alternate styles remain design options only.
 
 ### Nightguard riot shield
 

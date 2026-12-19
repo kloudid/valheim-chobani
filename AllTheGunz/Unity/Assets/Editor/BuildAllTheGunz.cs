@@ -10,6 +10,7 @@ public static class BuildAllTheGunz
     const string Generated = Root + "Generated/";
     const string Source = Generated + "Source/";
     const string Bundle = "allthegunz";
+    static readonly string[] Armor = {"NightguardHelmet", "NightguardChest", "NightguardLegs"};
     static readonly string[] Models = {"Pistol9mmModel", "Ammo9mmModel", "Ironwatch", "Ammo556Model", "Nightguard", "NightguardPouch"};
 
     [MenuItem("Tools/AllTheGunz/Build Windows bundle")]
@@ -24,8 +25,16 @@ public static class BuildAllTheGunz
             Sync(id + ".png");
         foreach (string id in new[] {"BluedIron", "Coal", "Heartwood", "Ivory", "Lichen", "Nickel", "OldGold", "Vermilion"})
             Sync(id + ".png");
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         var paths = new List<string>();
+        // Keep the same joint names, axes and open glove grips in both builders.
+        foreach (string name in Armor)
+        {
+            string src = "../bin/mesh/" + name + ".bytes";
+            if (!File.Exists(src)) throw new FileNotFoundException("Run Art/export_meshes.py in Blender first", src);
+            File.Copy(src, Root + name + ".bytes", true);
+            paths.Add(Root + name + ".bytes");
+        }
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         foreach (string name in Models)
         {
             string path = Root + name + ".prefab";
@@ -49,6 +58,9 @@ public static class BuildAllTheGunz
         if (!bundle) throw new InvalidDataException(output);
         try
         {
+            foreach (string name in Armor)
+                if (!bundle.LoadAsset<TextAsset>(Root.ToLowerInvariant() + name.ToLowerInvariant() + ".bytes"))
+                    throw new InvalidDataException("Missing armor data for " + name);
             foreach (string name in Models)
             {
                 var prefab = bundle.LoadAsset<GameObject>(name);

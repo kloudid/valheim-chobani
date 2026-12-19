@@ -169,6 +169,8 @@ namespace AllTheGunz
                 - up * (.115f - .15f * ready) - right * (.084f * ready)
                 + (up * .012f - right * .016f) * (aim * (1f - turn))
                 - rotation * Vector3.forward * (.029f * kick);
+            if (NightguardFit.Worn(player, true))
+                butt += body.forward * (.043f * ready) + right * (.018f * ready);
             var grip = butt - rotation * new Vector3(0f, .075f, -.314f);
             var correction = rotation * Quaternion.Inverse(transform.rotation);
             var goal = grip - correction * (transform.position - hand.position);

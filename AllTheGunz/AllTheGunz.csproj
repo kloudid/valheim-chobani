@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="src\*.cs"/>
     <EmbeddedResource Include="Art\Shields\Nightguard.png" LogicalName="Nightguard.png" />
+    <EmbeddedResource Include="Art\RiotArmor\Nightguard*.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Art\*9mm.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Art\Carbines\Ironwatch.png;Art\Carbines\Ammo556.png" LogicalName="%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all"/>

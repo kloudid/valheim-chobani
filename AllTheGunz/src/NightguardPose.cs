@@ -152,9 +152,11 @@ namespace AllTheGunz
             float lift = Mathf.Clamp(rim + .69f * up.y - height, 0f, .18f);
             heelLift = Mathf.Max(lift * run, heelLift - dt * .16f);
             height += heelLift;
+            bool armored = NightguardFit.Worn(owner, true);
+            if (armored) pivot.z -= .052f;
             var centre = pivot - up * ((pivot.y - height) / up.y);
             transform.SetPositionAndRotation(body.TransformPoint(centre), body.rotation * rotation);
-            if (harness != null) harness.Fit(body, leftShoulder, rightShoulder);
+            if (harness != null) harness.Fit(body, leftShoulder, rightShoulder, armored);
         }
 
         private void LateUpdate()

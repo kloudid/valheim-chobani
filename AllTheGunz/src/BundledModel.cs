@@ -145,6 +145,13 @@ namespace AllTheGunz
             var material = new Material(shader) { name = id, mainTexture = texture };
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", id == "Oxblood" || id == "Leather" ? .05f : .68f);
             if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .52f);
+            if (id == "Weave" || id == "Seal" || id == "Webbing")
+            {
+                if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", .04f);
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .23f);
+            }
+            if (id == "Tint" && material.HasProperty("_Glossiness"))
+                material.SetFloat("_Glossiness", .85f);
             if (id == "Rune" && material.HasProperty("_EmissionColor"))
             {
                 material.EnableKeyword("_EMISSION");

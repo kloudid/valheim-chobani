@@ -44,7 +44,7 @@ namespace AllTheGunz
             straps.AddComponent<MeshRenderer>().sharedMaterial = leather;
         }
 
-        internal void Fit(Transform body, Transform left, Transform right)
+        internal void Fit(Transform body, Transform left, Transform right, bool armored)
         {
             var toBody = body.worldToLocalMatrix * shield.localToWorldMatrix;
             var toShield = shield.worldToLocalMatrix * body.localToWorldMatrix;
@@ -53,15 +53,15 @@ namespace AllTheGunz
             var middle = (l + r) * .5f;
             var across = (r - l).normalized;
             var front = Vector3.Cross(across, Vector3.up).normalized;
-            FitLoop(0, -1f, middle, across, front, toBody, toShield);
-            FitLoop(Rings * 4, 1f, middle, across, front, toBody, toShield);
+            FitLoop(0, -1f, middle, across, front, toBody, toShield, armored);
+            FitLoop(Rings * 4, 1f, middle, across, front, toBody, toShield, armored);
             mesh.vertices = vertices;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
         }
 
         private void FitLoop(int offset, float sign, Vector3 centre, Vector3 across,
-            Vector3 front, Matrix4x4 toBody, Matrix4x4 toShield)
+            Vector3 front, Matrix4x4 toBody, Matrix4x4 toShield, bool armored)
         {
             // Nightguard's mirrored Z scale puts the mounting bars on the
             // wearer side. Its local X runs opposite the player's right.
@@ -79,6 +79,15 @@ namespace AllTheGunz
             path[7] = ribs + outward * .183f + front * .112f;
             path[8] = ribs + outward * .211f + front * .025f - Vector3.up * .038f;
             path[9] = ribs + outward * .207f - front * .074f - Vector3.up * .052f;
+            if (armored)
+            {
+                for (int i = 2; i <= 5; ++i) path[i] += Vector3.up * .035f;
+                path[2] -= front * .066f;
+                path[5] += front * .065f;
+                path[6] += front * .084f;
+                path[7] += front * .069f;
+                for (int i = 7; i <= 9; ++i) path[i] += outward * .044f;
+            }
             path[13] = toBody.MultiplyPoint3x4(new Vector3(-sign * .20f, -.21f, .022f));
             // Round the rib cage and lift into the lower stud. Take up slack
             // as the shield moves away instead of stretching a horizontal bar.

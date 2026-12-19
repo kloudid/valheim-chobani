@@ -69,7 +69,8 @@ namespace AllTheGunz
         private void LocateBelt(Transform body)
         {
             waist = hips ? hips.position : body.TransformPoint(Vector3.up * 1.01f);
-            waist += body.up * .04f;
+            // Raise the holster and both reload stations together above the thigh plates.
+            waist += body.up * (NightguardFit.Worn(player, false) ? .112f : .04f);
             beltRotation = body.rotation * Quaternion.Euler(0f, 65f, 0f);
             beltOrigin = waist + beltRotation * Vector3.forward * .24f;
         }

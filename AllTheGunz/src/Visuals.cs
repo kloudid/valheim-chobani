@@ -54,6 +54,24 @@ namespace AllTheGunz
             }
         }
 
+        internal static GameObject LoadArmor(GameObject prefab, string id)
+        {
+            try
+            {
+                var data = bundle ? bundle.LoadAsset<TextAsset>("assets/allthegunz/" +
+                    id.ToLowerInvariant() + ".bytes") : null;
+                if (data)
+                {
+                    var model = BundledModel.Create(data, prefab.transform, id);
+                    logger.LogInfo("Loaded " + id + " with " + model.transform.childCount + " armor sections.");
+                    return model;
+                }
+            }
+            catch (System.Exception error) { logger.LogWarning(error); }
+            logger.LogWarning("Missing model for " + id + ". Using iron armor visuals.");
+            return null;
+        }
+
         internal static void Attach(GameObject prefab, string name)
         {
             if (!bundle) return;

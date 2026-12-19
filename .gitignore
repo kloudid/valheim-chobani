@@ -9,6 +9,7 @@ AllTheGunz/Unity/Logs/
 AllTheGunz/Unity/UserSettings/
 AllTheGunz/Unity/Bundles/
 AllTheGunz/Unity/Assets/AllTheGunz/Generated/
+AllTheGunz/Unity/Assets/AllTheGunz/Nightguard*.bytes*
 AllTheGunz/Unity/Assets/AllTheGunz/Generated.meta
 AllTheGunz/Unity/*.csproj
 AllTheGunz/Unity/*.sln*
