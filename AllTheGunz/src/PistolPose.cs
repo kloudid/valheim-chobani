@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AllTheGunz
 {
-    // Only an equipped right-hand model can drive the player's arms.
+    // Stowed instances only position the model. Only the right hand drives the arms.
     [DefaultExecutionOrder(1000)]
     public sealed partial class PistolPose : MonoBehaviour
     {
@@ -19,6 +19,12 @@ namespace AllTheGunz
         {
             player = GetComponentInParent<Player>();
             var gear = player ? player.GetVisEquipment() : null;
+            if (Stowed)
+            {
+                if (gear) BindHolster(gear);
+                else enabled = false;
+                return;
+            }
             if (!gear || !gear.m_rightHand || !transform.IsChildOf(gear.m_rightHand))
             {
                 enabled = false;
@@ -42,6 +48,7 @@ namespace AllTheGunz
             if (leftArm && leftArm.name == "LeftArm") support.Bind(leftHand);
             else leftArm = null;
             CacheReloadParts();
+            BindPouch();
             muzzle = transform.Find("Muzzle");
             if (player == Player.m_localPlayer)
             {
@@ -70,6 +77,7 @@ namespace AllTheGunz
 
         private void ResetPose()
         {
+            if (pouch && pouch.gameObject.activeSelf) pouch.gameObject.SetActive(false);
             RestoreUpperBody();
             StopReloadPose();
             pendingShot = false;
@@ -79,10 +87,16 @@ namespace AllTheGunz
 
         private void LateUpdate()
         {
+            if (Stowed)
+            {
+                if (player) PlaceHolster();
+                return;
+            }
             var item = player ? player.GetCurrentWeapon() : null;
+            bool shield = player && Items.HasNightguard(player);
             if (!player || !hand || !Magazine.IsFirearm(item) || Magazine.IsRifle(item) ||
                 player.IsDead() || player.IsSwimming() || player.IsAttached() || player.InEmote() ||
-                player.IsBlocking() || player.IsStaggering() || player.InDodge() ||
+                (player.IsBlocking() && !shield) || player.IsStaggering() || player.InDodge() ||
                 player.IsTeleporting() || player.InCutscene())
             {
                 ResetPose();
@@ -93,14 +107,17 @@ namespace AllTheGunz
             float t = reloadItem != null ? Magazine.ReloadProgress : 0f;
             float lift = ArmPose.Ease(0f, .22f, t) - ArmPose.Ease(.775f, 1f, t);
             float age = Time.time - shotTime;
-            bool aiming = PistolAim.Held(player) || age < .28f;
+            bool guarding = shield && player.IsBlocking();
+            bool aiming = PistolAim.Held(player) || age < (guarding ? .35f : .28f);
             if (pendingShot) raised = 1f;
             raised = Mathf.MoveTowards(raised, aiming ? 1f : 0f, Time.deltaTime * (aiming ? 9f : 5f));
             float aim = Mathf.SmoothStep(0f, 1f, raised);
             float kick = ArmPose.Ease(0f, .033f, age) - ArmPose.Ease(.04f, .17f, age);
             float settle = ArmPose.Ease(.10f, .15f, age) - ArmPose.Ease(.15f, .22f, age);
-            bool free = leftArm && leftHand && palm && palm.childCount == 0;
+            bool free = leftArm && leftHand && palm && palm.childCount == 0 && !shield;
             var body = player.transform;
+            if (shield && spare) LocateBelt(body);
+            else if (pouch && pouch.gameObject.activeSelf) pouch.gameObject.SetActive(false);
             var right = body.right;
             var up = Vector3.up;
             var look = player.GetLookDir().normalized;
@@ -109,8 +126,9 @@ namespace AllTheGunz
             if (chest)
             {
                 beforeLean = chest.localRotation;
-                chest.rotation = Quaternion.AngleAxis(12f * lift, up) *
-                    Quaternion.AngleAxis((free ? 8f : 6f) * aim * (1f - lift) - 1.1f * kick, right) * chest.rotation;
+                float lean = guarding ? 10f : (free ? 8f : 6f) * aim * (1f - lift);
+                chest.rotation = Quaternion.AngleAxis((shield ? 3f : 12f) * lift, up) *
+                    Quaternion.AngleAxis(lean - 1.1f * kick, right) * chest.rotation;
                 afterLean = chest.localRotation;
                 leaned = true;
             }
@@ -126,13 +144,32 @@ namespace AllTheGunz
             var low = shoulder.position + body.forward * (.305f + .035f * sway) - up * .41f + right * .07f;
             var high = shoulder.position + look * ((free ? .615f : .61f) - .048f * kick)
                 + up * ((free ? .065f : .045f) + .021f * kick) - right * (free ? .13f : .04f);
+            if (shield)
+            {
+                high += right * .125f + look * .035f;
+                if (guarding)
+                    low = shoulder.position + body.forward * .23f - up * .21f - right * .035f;
+            }
             var grip = Vector3.Lerp(low, high, aim);
             float seatTap = ArmPose.Ease(.70f, .75f, t) - ArmPose.Ease(.75f, .81f, t);
             // Make room for the magazine alongside the forearm. Bring the elbow
             // under the wrist as the pistol comes in, reducing sideways wrist bend.
             var work = shoulder.position + body.forward * .395f + right * .075f + up * (.15f + .012f * seatTap);
+            var workRotation = body.rotation * Quaternion.Euler(-30f - 2f * seatTap, 25f, 15f);
+            if (shield && reloadItem != null)
+            {
+                // Dock at the belt inside the shield. Lift the pistol clear of
+                // the retained magazine and press down onto the next one.
+                lift = ArmPose.Ease(0f, .25f, t) - ArmPose.Ease(.76f, 1f, t);
+                workRotation = (spare ? beltRotation : body.rotation * Quaternion.Euler(0f, 8f, 0f))
+                    * Quaternion.Euler(-14f, 0f, 0f);
+                var belt = body.position + right * .225f + body.forward * .215f;
+                belt.y = shoulder.position.y - .43f;
+                if (spare) belt = BeltStation(t);
+                work = belt + workRotation * (BeltTravel(t) - MagazineSeat);
+            }
             grip = Vector3.Lerp(grip, work, lift);
-            rotation = Quaternion.Slerp(rotation, body.rotation * Quaternion.Euler(-30f - 2f * seatTap, 25f, 15f), lift);
+            rotation = Quaternion.Slerp(rotation, workRotation, lift);
             var delta = rotation * Quaternion.Inverse(transform.rotation);
             var wristGoal = grip - delta * (transform.position - hand.position);
             float flare = .62f - (free ? .4f : .3f) * aim;
@@ -140,7 +177,7 @@ namespace AllTheGunz
             ArmPose.Reach(shoulder, elbow, hand, wristGoal, right * Mathf.Lerp(flare, .12f, lift) - up, 1f);
             hand.rotation = rotation * Quaternion.Inverse(transform.rotation) * hand.rotation;
 
-            ApplyParts(item, t, age, aim, free);
+            ApplyParts(item, t, age, aim, free, shield);
             if (pendingShot) Visuals.PistolEffects(muzzle ? muzzle : transform, flash);
             if (pendingShot && brass) brass.Eject(player.GetVelocity());
             pendingShot = false;

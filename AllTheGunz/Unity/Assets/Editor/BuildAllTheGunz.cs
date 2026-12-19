@@ -10,7 +10,7 @@ public static class BuildAllTheGunz
     const string Generated = Root + "Generated/";
     const string Source = Generated + "Source/";
     const string Bundle = "allthegunz";
-    static readonly string[] Models = {"Pistol9mmModel", "Ammo9mmModel", "Ironwatch", "Ammo556Model"};
+    static readonly string[] Models = {"Pistol9mmModel", "Ammo9mmModel", "Ironwatch", "Ammo556Model", "Nightguard", "NightguardPouch"};
 
     [MenuItem("Tools/AllTheGunz/Build Windows bundle")]
     public static void Build()
@@ -18,6 +18,8 @@ public static class BuildAllTheGunz
         Directory.SetCurrentDirectory(Path.GetDirectoryName(Application.dataPath));
         Directory.CreateDirectory(Source);
         foreach (string model in Models) Sync(model + ".fbx");
+        foreach (string id in new[] {"Graphite", "Rubber", "Steel", "Iron", "SmokeGlass", "Leather", "Bronze"})
+            Sync(id + ".png");
         foreach (string id in new[] {"Amber", "FrostSteel", "Oxblood", "Rune", "StormIron"})
             Sync(id + ".png");
         foreach (string id in new[] {"BluedIron", "Coal", "Heartwood", "Ivory", "Lichen", "Nickel", "OldGold", "Vermilion"})
@@ -70,6 +72,7 @@ public static class BuildAllTheGunz
     {
         string src = Path.Combine("../Art", file);
         if (!File.Exists(src)) src = Path.Combine("../Art/Carbines", file);
+        if (!File.Exists(src)) src = Path.Combine("../Art/Shields", file);
         string dst = Source + file;
         if (!File.Exists(src)) throw new FileNotFoundException(src);
         if (!File.Exists(dst) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(src), File.ReadAllBytes(dst)))
@@ -99,7 +102,7 @@ public static class BuildAllTheGunz
                 }
                 material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
                 if (!material.mainTexture) throw new InvalidDataException(texturePath);
-                material.SetFloat("_Metallic", id == "Oxblood" ? .05f : .68f);
+                material.SetFloat("_Metallic", id == "Oxblood" || id == "Leather" ? .05f : .68f);
                 material.SetFloat("_Glossiness", .52f);
                 if (id == "Rune")
                 {

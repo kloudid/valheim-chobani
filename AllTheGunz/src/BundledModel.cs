@@ -143,7 +143,7 @@ namespace AllTheGunz
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var material = new Material(shader) { name = id, mainTexture = texture };
-            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", id == "Oxblood" ? .05f : .68f);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", id == "Oxblood" || id == "Leather" ? .05f : .68f);
             if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .52f);
             if (id == "Rune" && material.HasProperty("_EmissionColor"))
             {

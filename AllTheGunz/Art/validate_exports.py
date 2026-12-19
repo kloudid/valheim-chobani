@@ -26,14 +26,18 @@ for name in sorted(seen):
         raise ValueError(f"Expected a 16x16 texture for {name}")
 print("All five textures decoded successfully.")
 
-folder = art / "Carbines"
-for item, model in (("Ironwatch", "Ironwatch"), ("Ammo556", "Ammo556Model")):
+for item, model in (("Ironwatch", "Ironwatch"), ("Ammo556", "Ammo556Model"), ("Nightguard", "Nightguard")):
+    folder = art / ("Shields" if item == "Nightguard" else "Carbines")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(folder / (model + ".fbx")), use_image_search=False)
     meshes = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
     assert meshes and all(ob.data.uv_layers and len(ob.material_slots)==1 for ob in meshes)
     if item=="Ironwatch":
         assert all(bpy.data.objects.get(node) for node in ("Magazine", "Muzzle"))
+    if item == "Nightguard":
+        grip = bpy.data.objects["Grip"].matrix_world.translation
+        assert max(abs(a-b) for a,b in zip(grip, (.11,.14,-.04))) < .001
+        assert bpy.data.objects.get("Forearm") and len(meshes) == 5
     for ob in meshes:
         tex = bpy.data.images.load(str(folder / (ob.active_material.name+".png")),check_existing=False)
         assert tuple(tex.size)==(32,32)
@@ -41,3 +45,13 @@ for item, model in (("Ironwatch", "Ironwatch"), ("Ammo556", "Ammo556Model")):
     alpha = icon.pixels[:][3::4]
     assert tuple(icon.size)==(128,128) and min(alpha)==0 and max(alpha)==1
     print(item, "FBX, textures and transparent icon verified")
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.fbx(filepath=str(art / "Shields" / "NightguardPouch.fbx"), use_image_search=False)
+parts = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+assert {o.parent.name for o in parts} == {"Waist", "Holster", "Pockets"}
+assert all(o.data.uv_layers and len(o.material_slots)==1 for o in parts)
+for name in ("Waist", "Holster"):
+    anchor = bpy.data.objects[name]
+    assert abs(anchor.matrix_world.translation.y + .24) < .001
+print("Belt, pockets and holster verified")

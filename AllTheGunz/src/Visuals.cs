@@ -11,6 +11,7 @@ namespace AllTheGunz
         private static ManualLogSource logger;
         private static AudioClip shot;
         private static GameObject flash;
+        internal static Material StrapLeather { get; private set; }
 
         internal static void Load(string dll, ManualLogSource log)
         {
@@ -74,9 +75,50 @@ namespace AllTheGunz
                     instance = Object.Instantiate(model, parent, false);
                 }
                 instance.name = name;
+                if (name == "Nightguard")
+                {
+                    // The authored front points towards -Z. Keep the grip to the
+                    // right of the forearm strap when seen by the wielder.
+                    instance.transform.localScale = new Vector3(1f, 1f, -1f);
+                    instance.AddComponent<NightguardPose>();
+                }
                 if (name == "Ironwatch") instance.AddComponent<IronwatchPose>();
                 if (name == "Pistol9mmModel")
                 {
+                    // Keep the accessory inactive on pickups and ordinary pistols.
+                    try
+                    {
+                        var pouchData = bundle.LoadAsset<TextAsset>("assets/allthegunz/nightguardpouch.bytes");
+                        var pouch = pouchData ? BundledModel.Create(pouchData, instance.transform, "NightguardPouch")
+                            : bundle.LoadAsset<GameObject>("NightguardPouch");
+                        if (pouch)
+                        {
+                            if (!pouchData) pouch = Object.Instantiate(pouch, instance.transform, false);
+                            pouch.name = "NightguardPouch";
+                            pouch.SetActive(false);
+                            // Share the existing pixel leather with the stowed shield.
+                            var leather = pouch.transform.Find("Waist/Leather");
+                            var belt = leather ? leather.GetComponent<MeshRenderer>() : null;
+                            if (belt) StrapLeather = belt.sharedMaterial;
+                            logger.LogInfo("Loaded Nightguard belt pouch.");
+                        }
+                    }
+                    catch (System.Exception error) { logger.LogWarning(error); }
+                    // AttachItem takes the first matching child. Give back carry its
+                    // own inactive root before "attach", even on Arbalest variants
+                    // with a separate vanilla back mesh. Only the equipped clone
+                    // is activated by Valheim, never the pickup.
+                    var inherited = prefab.transform.Find("attach_back");
+                    if (inherited)
+                    {
+                        inherited.gameObject.SetActive(false);
+                        inherited.name = "UnusedArbalestBack";
+                    }
+                    var carry = Object.Instantiate(instance, prefab.transform, false);
+                    carry.name = "attach_back";
+                    carry.SetActive(false);
+                    carry.transform.SetAsFirstSibling();
+                    carry.AddComponent<PistolPose>().Stowed = true;
                     instance.AddComponent<PistolPose>();
                     if (instance.transform.Find("Magazine") && instance.transform.Find("Slide"))
                         logger.LogInfo("Loaded articulated pistol model for reload animation.");

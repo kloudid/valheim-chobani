@@ -6,8 +6,10 @@ import struct
 art = Path(__file__).resolve().parent
 out = art.parent / "bin" / "mesh"
 out.mkdir(parents=True, exist_ok=True)
-for name in ("Pistol9mmModel", "Ammo9mmModel", "Ammo556Model", "Ironwatch"):
+for name in ("Pistol9mmModel", "Ammo9mmModel", "Ammo556Model", "Ironwatch", "Nightguard", "NightguardPouch"):
     folder = art if "9mm" in name else art / "Carbines"
+    if name.startswith("Nightguard"):
+        folder = art / "Shields"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(folder / (name + ".fbx")), use_image_search=False)
     groups = {}
@@ -18,9 +20,10 @@ for name in ("Pistol9mmModel", "Ammo9mmModel", "Ammo556Model", "Ironwatch"):
         mesh.calc_loop_triangles()
         # Preserve moving parts, including the decorative children of the slide.
         part = obj
-        while part.parent and part.name not in ("Magazine", "Slide"):
+        anchors = ("Waist", "Pockets", "Holster") if name == "NightguardPouch" else ("Magazine", "Slide")
+        while part.parent and part.name not in anchors:
             part = part.parent
-        group = part.name if part.name in ("Magazine", "Slide") else ""
+        group = part.name if part.name in anchors else ""
         buf = groups.setdefault((group, obj.active_material.name), bytearray())
         for face in mesh.loop_triangles:
             # Blender Z-up to Unity Y-up reverses handedness.

@@ -13,6 +13,8 @@ namespace AllTheGunz
         private static readonly Color Empty = new Color(1f, .4f, .3f);
         private static RectTransform panel, progress;
         private static TMP_Text magazine, reserve;
+        private static TMP_Text hint;
+        private static RectTransform hintPlate;
         private static Image icon;
         private static Image pulse;
         private static float flashStart = -1f;
@@ -75,6 +77,13 @@ namespace AllTheGunz
                 lastReserve = spare;
             }
             bool loading = Magazine.IsReloading(item);
+            bool emptyPair = ready == 0 && !loading && !Magazine.IsRifle(item) && Items.HasNightguard(player);
+            if (hintPlate.gameObject.activeSelf != emptyPair) hintPlate.gameObject.SetActive(emptyPair);
+            if (emptyPair)
+            {
+                hint.text = spare > 0 ? reloadText : "No 9mm ammo";
+                hint.color = spare > 0 ? Gold : Empty;
+            }
             if (flashStart >= 0f)
             {
                 float t = (Time.time - flashStart) / FlashDuration;
@@ -96,6 +105,13 @@ namespace AllTheGunz
             }
             if (progress.gameObject.activeSelf != loading) progress.gameObject.SetActive(loading);
             if (loading) progress.anchorMax = new Vector2(Magazine.ReloadProgress, 0f);
+        }
+
+        private static string reloadText;
+
+        internal static bool ShowsHint(Data item)
+        {
+            return tracked == item && hintPlate && hintPlate.gameObject.activeInHierarchy;
         }
 
         private static bool Attach(Data item)
@@ -127,6 +143,12 @@ namespace AllTheGunz
                 rounds.GetComponent<Image>().sprite = item.m_shared.m_ammoType == Items.RifleCaliber
                     ? HudArt.RifleRounds : HudArt.Rounds;
                 reserve = Number("Reserve", sample, 44f, 38f, 17f);
+                hintPlate = Box(panel, "Reload hint", new Color(.055f, .045f, .03f, .94f), 0, 132, 23);
+                hintPlate.anchoredPosition = new Vector2(0f, -27f);
+                hint = Number("Action", sample, 0, 124f, 16f);
+                hint.rectTransform.SetParent(hintPlate, false);
+                reloadText = "Reload [" + Plugin.Reload.Value + "]";
+                hintPlate.gameObject.SetActive(false);
                 progress = Box(panel, "Reload", Gold, 0, 0, 3f);
                 progress.anchorMin = progress.anchorMax = Vector2.zero;
                 progress.pivot = new Vector2(.5f, 1f);
@@ -172,8 +194,8 @@ namespace AllTheGunz
         internal static void Clear()
         {
             if (panel) Object.Destroy(panel.gameObject);
-            panel = progress = null;
-            magazine = reserve = null;
+            panel = progress = hintPlate = null;
+            magazine = reserve = hint = null;
             tracked = null;
             icon = pulse = null;
             flashStart = -1f;

@@ -27,6 +27,9 @@ namespace AllTheGunz
                 if (!blockHold || jump || dodge || ZInput.IsGamepadActive() ||
                     !Magazine.IsFirearm(__instance.GetCurrentWeapon())) return;
 
+                // Pass the guard chord through to Valheim's normal shield controls.
+                if (Items.HasNightguard(__instance) && BepInEx.UnityInput.Current.GetKey(Plugin.Guard.Value)) return;
+
                 // Also clear a latched block when toggle-block is enabled.
                 block = blockHold = ___m_blocking = false;
                 if (__instance.IsDead() || __instance.IsTeleporting() || __instance.InCutscene() ||
@@ -42,7 +45,8 @@ namespace AllTheGunz
         {
             private static void Postfix(Player __instance, ref bool __result)
             {
-                if (!__result && Active(__instance)) __result = true;
+                if (!__result && (Active(__instance) ||
+                    (NightguardBlock.Firing(__instance) && __instance.IsBlocking()))) __result = true;
             }
         }
     }

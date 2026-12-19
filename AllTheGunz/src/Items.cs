@@ -28,6 +28,28 @@ namespace AllTheGunz
         {
             RegisterPair(false);
             RegisterPair(true);
+            var shield = new CustomItem("Nightguard", "ShieldIronTower", new ItemConfig {
+                Name = "Nightguard",
+                Description = "Riot shield. With the 9mm pistol, hold right-click to aim or " +
+                    Plugin.Guard.Value + " + right-click to block. Firing briefly reduces block power by 35%.",
+                CraftingStation = "forge", MinStationLevel = 1, Amount = 1,
+                Requirements = new[] { new RequirementConfig("Iron", 10),
+                    new RequirementConfig("FineWood", 6), new RequirementConfig("LeatherScraps", 4) }
+            });
+            var data = shield.ItemDrop.m_itemData.m_shared;
+            data.m_itemType = Data.ItemType.Shield;
+            data.m_variants = 1;
+            data.m_maxQuality = 1;
+            Visuals.SetIcon(data, "Nightguard");
+            Visuals.Attach(shield.ItemPrefab, "Nightguard");
+            if (!ItemManager.Instance.AddItem(shield))
+                throw new System.InvalidOperationException("Nightguard registration failed.");
+        }
+
+        internal static bool HasNightguard(Player player)
+        {
+            var left = player.LeftItem;
+            return left != null && left.m_dropPrefab && left.m_dropPrefab.name == "Nightguard";
         }
 
         private static void RegisterPair(bool rifle)

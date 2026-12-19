@@ -2,11 +2,11 @@
 
 Each mod has its own build, plugin code, and art directory.
 
-## AllTheGunz 0.4.4
+## AllTheGunz 0.5.3
 
 AllTheGunz adds the 9mm pistol and the Ironwatch carbine. Each uses its own ammo and projectile prefab.
 The pistol uses one equipment slot. The character carries it low, braces it with a free left hand when aiming and keeps a one-handed grip when the left hand is occupied. Each shot drives a short wrist kick, a muzzle flash and a moving slide.
-All four items use transparent inventory icons rendered in Blender.
+All five items use transparent inventory icons rendered in Blender.
 
 ![AllTheGunz Blender preview](AllTheGunz/Art/Preview.png)
 
@@ -55,6 +55,7 @@ All four items use transparent inventory icons rendered in Blender.
 
    ```text
    devcommands
+   spawn Nightguard
    spawn Pistol9mm
    spawn Ammo9mm 60
    spawn Ironwatch
@@ -63,7 +64,19 @@ All four items use transparent inventory icons rendered in Blender.
 
 4. Equip either weapon. Hold **right mouse** to raise it and face the crosshair. Tap **left mouse** for one shot or hold it for automatic fire with Ironwatch. The pistol remains semi-automatic. Release right mouse to lower it. **Y** reloads and can be changed in
    `BepInEx\config\com.chobani.allthegunz.cfg`. Check `BepInEx\LogOutput.log` for
-   `Registered Pistol9mm, Ammo9mm, Ironwatch and Ammo556.` if the console cannot find the items.
+   `Registered Pistol9mm, Ammo9mm, Ironwatch, Ammo556 and Nightguard.` if the console cannot find the items.
+
+### Nightguard riot shield
+
+Stowing the pistol puts it muzzle-down in a leather holster on the right hip, with or without Nightguard. The shield rides upright on the back and tilts away from the legs during movement. The belt, holster and magazine pockets share one mesh asset with separately visible parts.
+
+With the pistol and Nightguard drawn, the right hip carries two leather pockets. Y deposits the magazine, lifts the pistol across to the second pocket and seats the replacement. The pockets alternate roles on the next reload. The accessory is cosmetic and uses no additional inventory slot. At zero loaded rounds the pistol hotbar displays the reload key or “No 9mm ammo”. Starting the reload replaces the prompt with progress.
+
+Equip Nightguard and Pistol9mm in either order. Hold right mouse to aim and tap left mouse to fire. To guard, hold Left Alt before pressing right mouse. Keep both held and tap left mouse for a guarded shot. Release both to end a normal held block. Change `NightguardModifier` under Controls in the BepInEx config. Ironwatch needs both hands.
+
+Each shot fired with the pair reduces Nightguard's block power to 65% for 0.35 seconds, even if you start blocking immediately after firing. Further shots restart that interval. The game handles damage, direction, stamina, durability and toggle-block. Aiming alone grants no block. Y performs a 1.2-second belt reload with the left hand on the shield. Use R to check vertical back carry and redraw.
+
+Craft one Nightguard at a level 1 Forge with 10 Iron, 6 FineWood and 4 LeatherScraps. It uses iron tower shield stats at quality 1. [NightguardPose.cs](AllTheGunz/src/NightguardPose.cs) positions the grip after the pistol moves the torso. Only Nightguard and its pouch from [Shields](AllTheGunz/Art/Shields) ship in the bundle. Run its `build.py`, `pouch.py` and `icon.py` in Blender background mode to regenerate the designs and inventory icon.
 
 ### Build references
 
@@ -109,7 +122,7 @@ With the left hand free, aim and watch the fingers wrap the firing hand below th
 * After firing, press Y with the left hand empty. From behind the character, check the upper-body turn, raised right arm and left-hand reach. Listen for three short cues. A thin gold bar below the pistol's hotbar slot fills over 1.2 seconds and disappears. No reload label appears over the character. Items outside the hotbar use only the animation and sounds. Repeat while holding aim and verify it returns to the crosshair. Test switching items mid-reload to check that moving parts reset. The animation and cues are local to the player.
 * Forge level 1 makes a pistol from 8 Iron, 4 FineWood and 2 LeatherScraps. One Iron and 2 Coal make 30 rounds. Stacks hold 100.
 * Base pierce is 28 plus 12 per round. Each shot costs 3 stamina and 1 of 300 durability. Projectile speed is 160 game units/s with gravity 0.35.
-* Hold attack to check that only one shot fires. The minimum delay after a shot is 0.18 seconds. After the fifteenth shot the slide should stay back until the reload seats the magazine. Compare a free left hand with an equipped shield and check that the shield stays on its normal animation.
+* Hold attack to check that only one shot fires. The minimum delay after a shot is 0.18 seconds. After the fifteenth shot the slide should stay back until the reload seats the magazine. Compare a free left hand with an equipped shield and check that Nightguard stays in the left hand throughout firing and reloading.
 * Starting with 60 rounds, fire 15 times. Verify 45 remain, the next click is blocked, and reloading takes 1.2 seconds with no additional ammo deduction. After one more shot expect 44 rounds.
 * The HUD shows ready rounds out of 15, followed by the 9mm icon and the reserve. With 60 total, expect 15/15 and 45 spare. After two shots expect 13/15 and 45 spare. After a partial reload expect 15/15 and 43 spare. The ready count turns amber at three rounds and red at zero.
 * Check the transition from four to three rounds. The magazine count should pulse once for 0.34 seconds and settle to amber. Equipping a pistol already at three rounds or reloading to three should not trigger the pulse. The brighter icon is exclusive to the HUD.
@@ -118,7 +131,7 @@ With the left hand free, aim and watch the fingers wrap the firing hand below th
 
 ### Build the Blender assets
 
-The installed test build uses a UnityFS bundle containing four binary TextAssets. [BundledModel.cs](AllTheGunz/src/BundledModel.cs) creates flat-shaded meshes and point-filtered materials from those assets at startup. The exporter preserves separate Magazine and Slide groups for procedural motion. Deploy both the DLL and bundle together. Use the Unity Editor path below for custom animation controllers.
+The installed test build uses a UnityFS bundle containing six binary TextAssets. [BundledModel.cs](AllTheGunz/src/BundledModel.cs) creates flat-shaded meshes and point-filtered materials from those assets at startup. The exporter preserves separate Magazine and Slide groups for procedural motion. Deploy both the DLL and bundle together. Use the Unity Editor path below for custom animation controllers.
 
 To reproduce the bundle without Unity Editor, run the following from the repository root. The first command is only needed on a fresh checkout. It installs the build dependency into the project cache.
 
@@ -127,11 +140,11 @@ To reproduce the bundle without Unity Editor, run the following from the reposit
 .\AllTheGunz\build-assets.ps1 -EditorFree
 ```
 
-The packer reopens the bundle and compares the four embedded models against the exported streams. Both build methods write `AllTheGunz/bin/allthegunz`. Exit the game before replacing the installed files.
+The packer reopens the bundle and compares the six embedded models against the exported streams. Both build methods write `AllTheGunz/bin/allthegunz`. Exit the game before replacing the installed files.
 
 #### Unity Editor build
 
-[Unity](AllTheGunz/Unity) is a Built-in Render Pipeline project pinned to [Unity 6000.0.85f2](https://unity.com/releases/editor/whats-new/6000.0.85f2), matching the installed Valheim player. The project reads four FBX files and their PNG textures from `AllTheGunz/Art`. No manual asset copying is required.
+[Unity](AllTheGunz/Unity) is a Built-in Render Pipeline project pinned to [Unity 6000.0.85f2](https://unity.com/releases/editor/whats-new/6000.0.85f2), matching the installed Valheim player. The project reads six FBX files and their PNG textures from `AllTheGunz/Art`. No manual asset copying is required.
 
 From the repository root, check the exports using Blender without opening Unity.
 
@@ -147,7 +160,7 @@ With a licensed matching Unity Editor installed, close this project in the Edito
 
 For nonstandard installs, pass `-UnityEditor 'D:\path\Editor\Unity.exe'` or `-Blender 'D:\path\blender.exe'`. The script also accepts the environment variables `UNITY_EDITOR` and `BLENDER_EXE`. The full build can use the existing exports without Blender. To build interactively instead, open `AllTheGunz/Unity` and choose **Tools → AllTheGunz → Build Windows bundle**.
 
-The [builder](AllTheGunz/Unity/Assets/Editor/BuildAllTheGunz.cs) syncs exports into `Assets/AllTheGunz/Generated/Source`, creates point-filtered materials, emissive runes and model prefabs, and builds a Windows x64 bundle. It reloads all four prefabs by their runtime names before copying the bundle beside the DLL. The PowerShell command also compares SHA-256 hashes. For batch build errors see `AllTheGunz/Unity/Logs/BuildAssets.log`.
+The [builder](AllTheGunz/Unity/Assets/Editor/BuildAllTheGunz.cs) syncs exports into `Assets/AllTheGunz/Generated/Source`, creates point-filtered materials, emissive runes and model prefabs, and builds a Windows x64 bundle. It reloads all six prefabs by their runtime names before copying the bundle beside the DLL. The PowerShell command also compares SHA-256 hashes. For batch build errors see `AllTheGunz/Unity/Logs/BuildAssets.log`.
 
 Copy **both** `AllTheGunz/bin/AllTheGunz.dll` and the extensionless `AllTheGunz/bin/allthegunz` into your profile's `BepInEx/plugins/AllTheGunz/` and restart the game. Manifests and editor files stay in the project. If a build fails, any previously published bundle may still be present.
 

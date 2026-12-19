@@ -57,7 +57,7 @@ namespace AllTheGunz
             if (!IsFirearm(item) || Shots(item) == 0) return;
             if (player.GetInventory().GetAmmoItem(item.m_shared.m_ammoType, null) == null)
             {
-                player.Message(MessageHud.MessageType.Center, item.m_shared.m_ammoType == Items.RifleCaliber
+                if (!AmmoHud.ShowsHint(item)) player.Message(MessageHud.MessageType.Center, item.m_shared.m_ammoType == Items.RifleCaliber
                     ? "No 5.56×45mm rounds" : "No 9mm rounds");
                 return;
             }
@@ -128,7 +128,13 @@ namespace AllTheGunz
                 if (character != Player.m_localPlayer || !IsFirearm(weapon)) return true;
                 if (IsRifle(weapon) ? CoolingDown : Time.time < readyAt) return false;
                 if (Shots(weapon) < Capacity(weapon)) return true;
-                character.Message(MessageHud.MessageType.Center, "Reload [" + Plugin.Reload.Value + "]");
+                if (!IsRifle(weapon) && Items.HasNightguard(Player.m_localPlayer))
+                {
+                    // The hotbar hint is driven by ammo state, not repeated trigger presses.
+                    if (weapon.m_gridPos.y != 0)
+                        character.Message(MessageHud.MessageType.TopLeft, "Reload [" + Plugin.Reload.Value + "]");
+                }
+                else character.Message(MessageHud.MessageType.Center, "Reload [" + Plugin.Reload.Value + "]");
                 return false;
             }
         }
@@ -148,6 +154,7 @@ namespace AllTheGunz
                 int spent = Shots(___m_weapon) + 1;
                 ___m_weapon.m_customData[Key] = spent.ToString();
                 readyAt = Time.time + (IsRifle(___m_weapon) ? IronwatchFire.Interval : .18f);
+                if (!IsRifle(___m_weapon)) NightguardBlock.OnShot(Player.m_localPlayer, ___m_weapon);
                 Visuals.Play(___m_character, true);
             }
         }

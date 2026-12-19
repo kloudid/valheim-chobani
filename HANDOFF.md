@@ -8,6 +8,15 @@ Build a collection of Valheim mods in `C:\Users\conner\Desktop\valheim-chobani`.
 
 ## Current Progress
 
+- **0.5.3** adds a muzzle-down right-hip holster, a wraparound leather belt, higher and closer pockets, and movement-dependent clearance for the stowed Nightguard. The DLL and bundle from 0.5.2 are backed up in `.deps/backup-0.5.2`. The waist, holster and pockets share the updated NightguardPouch asset. Use `Art/Shields/pouch.py` before rebuilding the bundle if their geometry changes.
+
+- **0.5.2** installs a two-slot hip pouch for Nightguard + pistol, a belt handoff, a paired hotbar prompt and small sprint, viewport and stow adjustments. The previous DLL and bundle are in `.deps/backup-0.5.1`. The new bundle contains six model streams for five items. Rebuild the accessory with `Art/Shields/pouch.py`. Check two successive reloads in profile, guarded fire and empty-magazine HUD timing in-world.
+
+- **0.5.1** adds upright back carry, walking sway, a centered guard, a paired firing pose and belt reload. The previous build is in `.deps/backup-0.5.0`. No bundle change. `NightguardBlock.cs` scales the equipped shield's block power during the 0.35 seconds after each actual pistol shot. Test Left Alt + right mouse with left-click shots, then compare a frontal hit during recoil against a full block after recovery. Also check R holstering, Y reloading and standalone pistol behavior.
+
+- **0.5.0** adds Nightguard from `AllTheGunz/Art/Shields`. The verified DLL and five-model bundle are installed. Startup logged the matching icon, model, all five items and HUD. The 0.4.4 DLL and bundle are backed up under `.deps/backup-0.4.4`.
+- Test `spawn Nightguard` with the pistol. Right-click aims, left-click fires, Y reloads and Left Alt + right-click uses vanilla blocking. Check both equip orders, grip alignment, transitions and stamina against a hit. The visual pose and combat still need in-world confirmation.
+
 - **0.4.4 is built and installed.** The final pistol magazine has an 89.7 mm gunmetal body with steel bevels, a lower support grip and a 12 mm seating press. Checked 2,402 reload timing samples. The in-game appearance remains unverified.
 - **Git baseline** — The 0.3.3 commit includes Ironwatch source, carbine art, packaging scripts and this handoff. The earlier pistol-only baseline was `cc34ce7` (0.1.7). Run `git status -sb` before editing and preserve any newer work.
 - Hold right mouse to aim. Tap left mouse to fire or hold for Ironwatch automatic fire at a target 10 shots/sec. **Y** reloads. The pistol stays semi-automatic. The hotbar HUD shows loaded and reserve counts, flashes at three rounds and shows reload progress.
@@ -42,7 +51,7 @@ All C# files below live in [AllTheGunz/src](AllTheGunz/src). [README.md](README.
 
 ## Next Steps
 
-1. Move on to the next feature the user chooses. Preserve the completed pistol and Ironwatch unless the user requests changes.
+1. Compare 0.5.3 with the 18-42-14 footage. Check holstered pistol placement with and without Nightguard, elbows and knees during a sprint, and the pouch on two consecutive reloads. Verify the empty-magazine prompt with the pair equipped. The clip showed a partial reload.
 2. Verify newly spawned and repaired rifles have 1,500 durability. Existing rifles may retain their old saved durability until repaired.
 3. Confirm a held trigger cannot cause a punch on breakage. Check fresh attacks after release, normal weapon swaps and pistol behavior.
 

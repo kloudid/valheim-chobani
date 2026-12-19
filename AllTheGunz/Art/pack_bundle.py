@@ -12,7 +12,7 @@ from UnityPy.helpers.UnityVersion import UnityVersion
 from UnityPy.streams import EndianBinaryWriter
 
 version = "6000.0.85f2"
-names = ["Ammo556Model", "Ammo9mmModel", "Ironwatch", "Pistol9mmModel"]
+names = ["Ammo556Model", "Ammo9mmModel", "Ironwatch", "Pistol9mmModel", "Nightguard", "NightguardPouch"]
 meshes = [(out/"mesh"/(name+".bytes")).read_bytes() for name in names]
 def align(buf, n=4):
     return buf + bytes(-len(buf) % n)
