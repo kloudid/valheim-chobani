@@ -99,27 +99,31 @@ namespace AllTheGunz
                 if (rifle) rifle.Play(firing);
                 return;
             }
-            if (!firing)
+            var equipment = owner.GetVisEquipment();
+            if (!equipment || !equipment.m_rightHand) return;
+            var pose = equipment.m_rightHand.GetComponentInChildren<PistolPose>();
+            if (pose)
             {
-                var equipment = owner.GetVisEquipment();
-                if (equipment && equipment.m_rightHand)
-                {
-                    var pose = equipment.m_rightHand.GetComponentInChildren<PistolPose>();
-                    if (pose) pose.BeginReload();
-                }
+                if (firing) pose.Fire();
+                else pose.BeginReload();
             }
-            foreach (var node in owner.GetComponentsInChildren<Transform>())
+            foreach (var node in equipment.m_rightHand.GetComponentsInChildren<Transform>())
             {
                 if (node.name != "Pistol9mmModel") continue;
                 var animator = node.GetComponent<Animator>();
                 if (animator && animator.runtimeAnimatorController)
                     animator.SetTrigger(firing ? "Fire" : "Reload");
                 if (!firing) return;
-                var muzzle = node.Find("Muzzle") ?? node;
-                if (shot) AudioSource.PlayClipAtPoint(shot, muzzle.position);
-                if (flash) Object.Destroy(Object.Instantiate(flash, muzzle.position, muzzle.rotation), 1f);
+                if (!pose) PistolEffects(node.Find("Muzzle") ?? node, null);
                 return;
             }
+        }
+
+        internal static void PistolEffects(Transform muzzle, IronwatchMuzzle fallback)
+        {
+            if (shot) AudioSource.PlayClipAtPoint(shot, muzzle.position);
+            if (flash) Object.Destroy(Object.Instantiate(flash, muzzle.position, muzzle.rotation), 1f);
+            else if (fallback) fallback.Fire();
         }
     }
 }

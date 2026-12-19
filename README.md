@@ -2,11 +2,10 @@
 
 Each mod has its own build, plugin code, and art directory.
 
-## AllTheGunz 0.3.3
+## AllTheGunz 0.4.4
 
 AllTheGunz adds the 9mm pistol and the Ironwatch carbine. Each uses its own ammo and projectile prefab.
-The pistol equips in the right hand with the one-handed stance. A procedural
-arm adjustment raises the pistol while aiming and blends over the firing animation while preserving Valheim's attack events.
+The pistol uses one equipment slot. The character carries it low, braces it with a free left hand when aiming and keeps a one-handed grip when the left hand is occupied. Each shot drives a short wrist kick, a muzzle flash and a moving slide.
 All four items use transparent inventory icons rendered in Blender.
 
 ![AllTheGunz Blender preview](AllTheGunz/Art/Preview.png)
@@ -19,6 +18,8 @@ All four items use transparent inventory icons rendered in Blender.
 | [Items.cs](AllTheGunz/src/Items.cs) | Item clones, ammo type, projectile and Forge recipes |
 | [Magazine.cs](AllTheGunz/src/Magazine.cs) | Firearm input, shot counter, reload and cooldown |
 | [Visuals.cs](AllTheGunz/src/Visuals.cs) | Optional AssetBundle models, animator triggers, sound and flash |
+| [PistolGrip.cs](AllTheGunz/src/PistolGrip.cs) | Support hand, magazine grip and seating tap |
+| [PistolCamera.cs](AllTheGunz/src/PistolCamera.cs) | Pistol-only shoulder view and collision checks |
 | [PistolPose.cs](AllTheGunz/src/PistolPose.cs) | Pistol hand alignment and aiming |
 | [ArmPose.cs](AllTheGunz/src/ArmPose.cs) | Shared arm geometry and easing functions |
 | [IronwatchFire.cs](AllTheGunz/src/IronwatchFire.cs) | Automatic trigger, attack events and stamina |
@@ -80,6 +81,10 @@ This build writes to `AllTheGunz/bin/Release/net472`.
 
 ### Ironwatch and 5.56×45mm
 
+New rifles start at 1,500 durability, enough for 50 magazines at default wear. Existing rifles retain their saved wear and may need a repair to reach the new maximum. If the rifle breaks during automatic fire, release the attack button and press again to attack unarmed. The pistol retains 300 durability.
+
+While aiming, check cheek contact with the raised stock. During reload the left hand rotates to wrap the magazine, releases it for the seating tap and returns to the handguard.
+
 The rifle reload takes 1.6 seconds. Watch the support hand move to the waist, return to tap the magazine base and settle beneath the handguard. During sustained fire, the barrel rises by up to 1.65 additional degrees and settles after release. This affects only the animation. The pistol retains its 1.2-second reload.
 
 Fire a burst near a flat floor to check the brass. Casings should spin to the right, bounce with a quiet metallic ping and disappear after three seconds. The shooter sees up to 32 local meshes. They never create inventory items.
@@ -96,13 +101,15 @@ To test the rifle pose, walk with the rifle across the chest, then hold right-cl
 
 ### Pistol balance and shared gameplay checks
 
+With the left hand free, aim and watch the fingers wrap the firing hand below the slide. The shoulder view moves up to 74 cm right, 9.5 cm down and 1.5 m forward. It converges on the original sight line at 20 m. Check close-range impacts and aim beside a wall. Fire several times to check slide cycling, wrist recovery and short 9mm casings. During reload, look for the outward turn, magazine exchange, palm tap and return to the grip.
+
 * Aim uses the keyboard/mouse Block binding, normally right mouse, while either firearm is equipped. Other items and gamepad blocking keep their normal behavior. Verify that right mouse alone consumes no rounds, turning moves the raised arm, and holding aim through multiple shots keeps it raised.
 * Shooter pushback is 20% of the inherited value. Target knockback is unchanged. Test with a stationary character on level ground.
 * Y should reload without opening the radial menu. G remains the game's radial shortcut. Older profiles that still bind reload to G can set `Reload = Y` in the config while Valheim is closed.
 * After firing, press Y with the left hand empty. From behind the character, check the upper-body turn, raised right arm and left-hand reach. Listen for three short cues. A thin gold bar below the pistol's hotbar slot fills over 1.2 seconds and disappears. No reload label appears over the character. Items outside the hotbar use only the animation and sounds. Repeat while holding aim and verify it returns to the crosshair. Test switching items mid-reload to check that moving parts reset. The animation and cues are local to the player.
 * Forge level 1 makes a pistol from 8 Iron, 4 FineWood and 2 LeatherScraps. One Iron and 2 Coal make 30 rounds. Stacks hold 100.
 * Base pierce is 28 plus 12 per round. Each shot costs 3 stamina and 1 of 300 durability. Projectile speed is 160 game units/s with gravity 0.35.
-* Hold attack to check that only one shot fires. The minimum delay after a shot is 0.18 seconds. The vanilla animation can further limit firing speed.
+* Hold attack to check that only one shot fires. The minimum delay after a shot is 0.18 seconds. After the fifteenth shot the slide should stay back until the reload seats the magazine. Compare a free left hand with an equipped shield and check that the shield stays on its normal animation.
 * Starting with 60 rounds, fire 15 times. Verify 45 remain, the next click is blocked, and reloading takes 1.2 seconds with no additional ammo deduction. After one more shot expect 44 rounds.
 * The HUD shows ready rounds out of 15, followed by the 9mm icon and the reserve. With 60 total, expect 15/15 and 45 spare. After two shots expect 13/15 and 45 spare. After a partial reload expect 15/15 and 43 spare. The ready count turns amber at three rounds and red at zero.
 * Check the transition from four to three rounds. The magazine count should pulse once for 0.34 seconds and settle to amber. Equipping a pistol already at three rounds or reloading to three should not trigger the pulse. The brighter icon is exclusive to the HUD.

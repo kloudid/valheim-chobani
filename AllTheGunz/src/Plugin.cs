@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace AllTheGunz
 {
-    [BepInPlugin(Id, "AllTheGunz", "0.3.3")]
+    [BepInPlugin(Id, "AllTheGunz", "0.4.4")]
     [BepInDependency(Jotunn.Main.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {

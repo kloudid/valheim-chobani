@@ -72,6 +72,20 @@ namespace AllTheGunz
 
         internal static bool CoolingDown { get { return Time.time + .00001f < readyAt; } }
 
+        private static Player brokenRifleOwner;
+
+        // Valheim unequips the broken item inside this method. The item argument
+        // still identifies it even when GetCurrentWeapon already returns fists.
+        [HarmonyPatch(typeof(Humanoid), "DrainEquipedItemDurability")]
+        private static class RifleBreak
+        {
+            private static void Postfix(Humanoid __instance, Data item)
+            {
+                if (__instance == Player.m_localPlayer && IsRifle(item) && item.m_durability <= 0f)
+                    brokenRifleOwner = Player.m_localPlayer;
+            }
+        }
+
         // Keep the pistol's one-shot input. The rifle never buffers a shot on release.
         [HarmonyPatch(typeof(Player), "PlayerAttackInput")]
         private static class FireInput
@@ -80,6 +94,16 @@ namespace AllTheGunz
                 ref float ___m_queuedAttackTimer, out bool __state)
             {
                 __state = ___m_attackHold;
+                if (__instance == brokenRifleOwner)
+                {
+                    // Clear the old queue. A new press is valid even when release
+                    // happened between updates (e.g. while a menu was open).
+                    ___m_queuedAttackTimer = 0f;
+                    if (!___m_attackHold || ___m_attack || __instance.IsDead())
+                        brokenRifleOwner = null;
+                    else
+                        ___m_attackHold = false;
+                }
                 var weapon = __instance.GetCurrentWeapon();
                 if (__instance == Player.m_localPlayer && IsRifle(weapon))
                 {

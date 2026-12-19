@@ -43,6 +43,7 @@ namespace AllTheGunz
                     marker.SetParent(model.transform, false);
                     marker.localPosition = name == "Ironwatch" ? new Vector3(0, .0786f, .568f) : new Vector3(0, .073f, .18f);
                 }
+                if (name == "Pistol9mmModel") AddMagazineBody(model.transform);
                 return model;
             }
             catch
@@ -50,6 +51,59 @@ namespace AllTheGunz
                 Object.Destroy(model);
                 throw;
             }
+        }
+
+        // The packed 9mm mesh includes only the beveled baseplate. Extend a
+        // copy in grip space, preserving its UVs and the original gold trim.
+        private static void AddMagazineBody(Transform model)
+        {
+            var mag = model.Find("Magazine");
+            var iron = model.Find("StormIron");
+            if (!mag || !iron) return;
+            var plate = mag.GetComponentInChildren<MeshFilter>(true);
+            if (!plate) return;
+            var mesh = Object.Instantiate(plate.sharedMesh);
+            var vertices = mesh.vertices;
+            var centre = mesh.bounds.center;
+            var axis = Quaternion.Euler(14f, 0f, 0f);
+            var inverse = Quaternion.Inverse(axis);
+            var faces = new System.Collections.Generic.List<int>();
+            var edges = new System.Collections.Generic.List<int>();
+            // Classify the original bevels before stretching the plate into a tube.
+            for (int i = 0; i < vertices.Length; i += 3)
+            {
+                var normal = inverse * Vector3.Cross(vertices[i + 1] - vertices[i],
+                    vertices[i + 2] - vertices[i]).normalized;
+                var indices = Mathf.Abs(normal.x) > .99f || Mathf.Abs(normal.y) > .99f ||
+                    Mathf.Abs(normal.z) > .99f ? faces : edges;
+                indices.Add(i);
+                indices.Add(i + 1);
+                indices.Add(i + 2);
+            }
+            // Grow the 78 mm body by 15% from its bottom edge, leaving the plate fixed.
+            for (int i = 0; i < vertices.Length; ++i)
+            {
+                var local = inverse * (vertices[i] - centre);
+                vertices[i] = centre + axis * (Vector3.Scale(local, new Vector3(.68f, 6.9f, .65f))
+                    + Vector3.up * .04985f);
+            }
+            mesh.vertices = vertices;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var body = new GameObject("MagazineBody");
+            body.transform.SetParent(mag, false);
+            body.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = body.AddComponent<MeshRenderer>();
+            var gunmetal = iron.GetComponent<MeshRenderer>().sharedMaterial;
+            var steel = model.Find("FrostSteel");
+            if (steel && edges.Count > 0 && faces.Count > 0)
+            {
+                mesh.subMeshCount = 2;
+                mesh.SetTriangles(faces.ToArray(), 0);
+                mesh.SetTriangles(edges.ToArray(), 1);
+                renderer.sharedMaterials = new[] { gunmetal, steel.GetComponent<MeshRenderer>().sharedMaterial };
+            }
+            else renderer.sharedMaterial = gunmetal;
         }
 
         private static void ReadGroup(BinaryReader reader, Transform parent, Shader shader)

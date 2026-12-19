@@ -10,7 +10,7 @@ namespace AllTheGunz
         private sealed class Joint
         {
             internal Transform bone;
-            internal Quaternion target, before, applied;
+            internal Quaternion target, magazine, before, applied;
         }
 
         private readonly List<Joint> joints = new List<Joint>(16);
@@ -19,15 +19,15 @@ namespace AllTheGunz
         internal void Bind(Transform wrist)
         {
             joints.Add(new Joint { bone = wrist });
-            BindFinger(wrist, "Index", 39f, 53f, 42f, -3f);
-            BindFinger(wrist, "Middle", 41f, 55f, 43f, 0f);
-            BindFinger(wrist, "Ring", 43f, 55f, 45f, 1f);
-            BindFinger(wrist, "Pinky", 46f, 52f, 41f, 4f);
-            BindFinger(wrist, "Thumb", 34f, 18f, 14f, -48f);
+            BindFinger(wrist, "Index", 39f, 53f, 42f, -3f, new Vector3(49f, 64f, 38f));
+            BindFinger(wrist, "Middle", 41f, 55f, 43f, 0f, new Vector3(52f, 68f, 41f));
+            BindFinger(wrist, "Ring", 43f, 55f, 45f, 1f, new Vector3(54f, 69f, 43f));
+            BindFinger(wrist, "Pinky", 46f, 52f, 41f, 4f, new Vector3(57f, 65f, 40f));
+            BindFinger(wrist, "Thumb", 34f, 18f, 14f, -48f, new Vector3(47f, 28f, 20f));
         }
 
         private void BindFinger(Transform wrist, string finger, float first, float second,
-            float third, float spread)
+            float third, float spread, Vector3 curl)
         {
             var parent = wrist;
             for (int i = 1; i <= 3; ++i)
@@ -36,6 +36,7 @@ namespace AllTheGunz
                 if (!bone) break;
                 joints.Add(new Joint {
                     bone = bone,
+                    magazine = Quaternion.Euler(curl[i - 1], 0f, i == 1 ? spread : 0f),
                     target = Quaternion.Euler(i == 1 ? first : i == 2 ? second : third,
                         0f, i == 1 ? spread : 0f)
                 });
@@ -43,22 +44,26 @@ namespace AllTheGunz
             }
         }
 
-        internal Vector3 Direction(Transform rifle, Transform wrist, Transform palm)
+        internal Vector3 Direction(Transform rifle, Transform wrist, Transform palm, float hold)
         {
             // Seat the palm under the ribs, with the thumb toward the muzzle.
             var across = rifle.TransformDirection(new Vector3(1f, .16f, .34f)).normalized;
             var normal = Vector3.ProjectOnPlane(rifle.up, across).normalized;
-            joints[0].target = Quaternion.LookRotation(normal, across);
+            // Rotate the palm onto the left face of the magazine. Fingers
+            // run toward its front edge and curl around the narrow side.
+            var wrap = Quaternion.LookRotation(rifle.right, rifle.forward);
+            joints[0].target = Quaternion.Slerp(Quaternion.LookRotation(normal, across), wrap, hold);
             return joints[0].target * wrist.InverseTransformDirection(palm.position - wrist.position).normalized;
         }
 
-        internal void Apply(Transform wrist, float weight)
+        internal void Apply(Transform wrist, float weight, float hold)
         {
             if (weight <= 0f) return;
             foreach (var joint in joints)
             {
                 joint.before = joint.bone.localRotation;
-                var goal = joint.bone == wrist ? Quaternion.Inverse(wrist.parent.rotation) * joint.target : joint.target;
+                var goal = joint.bone == wrist ? Quaternion.Inverse(wrist.parent.rotation) * joint.target
+                    : Quaternion.Slerp(joint.target, joint.magazine, hold);
                 joint.bone.localRotation = Quaternion.Slerp(joint.before, goal, weight);
                 joint.applied = joint.bone.localRotation;
             }

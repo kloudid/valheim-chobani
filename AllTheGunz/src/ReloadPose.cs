@@ -5,14 +5,12 @@ namespace AllTheGunz
     public sealed partial class PistolPose
     {
         private ItemDrop.ItemData reloadItem;
-        private Transform magPart, slidePart, palm, chest;
+        private Transform magPart, slidePart;
         private Vector3 magHome, slideHome;
         private int nextCue;
 
         private void CacheReloadParts()
         {
-            palm = player.GetVisEquipment().m_leftHand;
-            // A custom Unity controller owns its own mesh tracks, if supplied.
             var animator = GetComponent<Animator>();
             if (animator && animator.runtimeAnimatorController) return;
             magPart = transform.Find("Magazine");
@@ -26,71 +24,64 @@ namespace AllTheGunz
             if (!isActiveAndEnabled || !player || player != Player.m_localPlayer) return;
             reloadItem = player.GetCurrentWeapon();
             nextCue = 0;
-            // Only drive the known upper-spine bone. Never rotate the player root.
-            chest = shoulder.parent ? shoulder.parent.parent : null;
-            if (chest && chest.name != "Spine2") chest = null;
         }
-
-        private void OnDisable() { StopReloadPose(); }
 
         private void StopReloadPose()
         {
-            if (reloadItem == null) return;
             if (magPart) magPart.localPosition = magHome;
             if (slidePart) slidePart.localPosition = slideHome;
             reloadItem = null;
         }
 
-        private void ApplyReload()
+        private void ApplyParts(ItemDrop.ItemData item, float t, float age, float aim, bool free)
         {
-            if (!Magazine.Reloading || player.GetCurrentWeapon() != reloadItem)
+            // Keep the slide back after the last shot until the magazine is seated.
+            float cycle = ArmPose.Ease(0f, .022f, age) - ArmPose.Ease(.05f, .122f, age);
+            float rack = ArmPose.Ease(.68f, .75f, t) - ArmPose.Ease(.75f, .795f, t);
+            bool empty = player == Player.m_localPlayer && Magazine.Ready(item, Magazine.Capacity(item)) == 0;
+            if (empty) rack = ArmPose.Ease(0f, .022f, age) * (1f - ArmPose.Ease(.75f, .795f, t));
+            if (slidePart) slidePart.localPosition = slideHome + Vector3.back * (.039f * Mathf.Max(cycle, rack));
+            if (reloadItem != null) ReloadFeedback.PlayCues(t, ref nextCue);
+
+            float pull = ArmPose.Ease(.25f, .355f, t) - ArmPose.Ease(.54f, .64f, t);
+            float dip = ArmPose.Ease(.38f, .45f, t) - ArmPose.Ease(.45f, .52f, t);
+            float reach = ArmPose.Ease(.015f, .22f, t) - ArmPose.Ease(.755f, .96f, t);
+            float cup = ArmPose.Ease(.64f, .71f, t);
+            float hold = ArmPose.Ease(.14f, .23f, t) * (1f - .56f * cup);
+            float windup = ArmPose.Ease(.64f, .70f, t) - ArmPose.Ease(.70f, .75f, t);
+            var body = player.transform;
+            var seat = transform.TransformPoint(new Vector3(0f, -.053f, -.013f));
+            // Stop just short on insertion. The palm drives the last 12 mm home
+            // on the existing seating tap, before the slide returns.
+            float press = free ? ArmPose.Ease(.54f, .64f, t) - ArmPose.Ease(.70f, .75f, t) : 0f;
+            var mag = seat + transform.TransformVector(new Vector3(0f, -1f, -.25f)) * (.15f * pull + .012f * press);
+            if (free)
             {
-                StopReloadPose();
-                return;
+                // Clear the grip along its axis first. Show the tube on the
+                // camera-facing side, then realign before it enters the grip.
+                float clear = ArmPose.Ease(.318f, .38f, t) - ArmPose.Ease(.52f, .575f, t);
+                var belt = body.position + body.forward * .32f + body.right * .15f;
+                belt.y = leftArm.position.y - .255f;
+                mag = Vector3.Lerp(mag + body.right * (.075f * clear), belt, dip);
+                float weight = Mathf.Lerp(aim, 1f, reach);
+                if (weight > 0f)
+                {
+                    // Wrap the firing hand below the trigger guard. During reload,
+                    // follow the baseplate, close on the tube, then tap from below.
+                    var rest = transform.TransformPoint(new Vector3(-.036f, -.024f, .032f));
+                    var offset = transform.TransformVector(new Vector3(-.019f * (1f - cup),
+                        -.006f * pull - .015f * cup - .022f * windup, -.0015f * pull));
+                    var arc = Vector3.Lerp(body.right * .08f + Vector3.up * .06f,
+                        body.right * .018f + Vector3.up * .012f, cup);
+                    var target = Vector3.Lerp(rest, mag + offset, reach)
+                        - arc * Mathf.Sin(Mathf.PI * reach);
+                    support.Solve(leftArm, leftElbow, leftHand, palm, transform, target,
+                        -body.right * (.2f + .51f * reach) - Vector3.up, weight, reach, hold, cup);
+                    // An unreachable hand target must not leave the magazine floating.
+                    mag = Vector3.Lerp(mag, palm.position - offset, clear);
+                }
             }
-
-            // All tracks share the gameplay timer, including when the game pauses.
-            float t = Magazine.ReloadProgress;
-            float lift = ArmPose.Ease(0f, .21f, t) * (1f - ArmPose.Ease(.80f, 1f, t));
-            float dip = ArmPose.Ease(.25f, .42f, t) - ArmPose.Ease(.48f, .64f, t);
-            float accent = ArmPose.Ease(.66f, .735f, t) - ArmPose.Ease(.735f, .795f, t);
-            float sweep = ArmPose.Ease(.07f, .30f, t) - ArmPose.Ease(.61f, .82f, t);
-            var right = player.transform.right;
-            var forward = player.transform.forward;
-            var up = Vector3.up;
-
-            // Turn the chest toward the raised arm so the cape doesn't hide the gesture.
-            if (chest)
-                chest.rotation = Quaternion.AngleAxis(lift * (13f + 6f*sweep), up) *
-                    Quaternion.AngleAxis(-5f*lift, right) * chest.rotation;
-            var goal = shoulder.position + forward * (.265f + .035f*dip)
-                + up * (.235f - .06f*dip + .04f*accent)
-                + right * (.215f - .105f*sweep);
-            ArmPose.Reach(shoulder, elbow, hand, goal, right * 1.5f - up, lift);
-            var tilt = player.transform.rotation *
-                Quaternion.Euler(-49f - 10f*accent + 9f*dip, 42f - 13f*sweep, -22f - 20f*sweep);
-            var turn = tilt * Quaternion.Inverse(transform.rotation);
-            hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, lift) * hand.rotation;
-
-            var offset = new Vector3(0f, -.128f, -.032f) * dip;
-            if (magPart) magPart.localPosition = magHome + offset;
-            if (slidePart) slidePart.localPosition = slideHome + Vector3.back * (.032f * accent);
-
-            // Leave an occupied off hand alone. Use the palm attachment as the
-            // contact point instead of placing the wrist inside the model.
-            if (palm && palm.childCount == 0 && leftArm && leftArm.name == "LeftArm"
-                && leftElbow && leftHand)
-            {
-                float reach = ArmPose.Ease(.025f, .225f, t) * (1f - ArmPose.Ease(.70f, .94f, t));
-                float arc = Mathf.Sin(Mathf.PI * reach);
-                var contact = transform.TransformPoint(new Vector3(0f, -.066f, -.014f) + offset)
-                    - right * (.25f * arc) - up * (.09f * arc);
-                var palmDir = (forward * .6f + right + up * .65f).normalized;
-                var wrist = contact - palmDir * Vector3.Distance(leftHand.position, palm.position);
-                ArmPose.Reach(leftArm, leftElbow, leftHand, wrist, -right * 1.6f - up, reach);
-                ArmPose.Point(leftHand, palm, contact - leftHand.position, reach);
-            }
-            ReloadFeedback.PlayCues(t, ref nextCue);
+            if (magPart) magPart.localPosition = magHome + transform.InverseTransformVector(mag - seat);
         }
     }
 }

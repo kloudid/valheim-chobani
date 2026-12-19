@@ -23,6 +23,33 @@ namespace AllTheGunz
         private Material brass;
         private Mesh casing;
         private float nextPing;
+        private Vector3 port = new Vector3(.045f, .084f, .102f);
+        private float radius = Radius;
+        private bool pistol;
+
+        // Only called on the pistol's own pool. Its mesh is created in Awake
+        // and never shared across weapons. Short, straight-walled 9mm brass.
+        internal void ConfigurePistol()
+        {
+            if (!root) return;
+            root.name = "Pistol spent brass";
+            pistol = true;
+            if (brass.HasProperty("_Color")) brass.color = new Color(.86f, .62f, .26f);
+            if (brass.HasProperty("_Glossiness")) brass.SetFloat("_Glossiness", .71f);
+            port = new Vector3(.028f, .074f, .039f);
+            radius = Radius * .88f;
+            var vertices = casing.vertices;
+            float[] lengths = { -.017f, -.014f, -.012f, .017f };
+            for (int i = 0; i < vertices.Length; ++i)
+            {
+                float angle = i * Mathf.PI / 3f;
+                float r = i / 6 == 1 ? .009f : .01056f;
+                vertices[i] = new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, lengths[i / 6]);
+            }
+            casing.vertices = vertices;
+            casing.RecalculateNormals();
+            casing.RecalculateBounds();
+        }
 
         private void Awake()
         {
@@ -70,11 +97,16 @@ namespace AllTheGunz
             if (!root) return;
             var shell = pool[cursor];
             cursor = (cursor + 1) % pool.Length;
-            shell.model.SetPositionAndRotation(transform.TransformPoint(new Vector3(.045f, .084f, .102f)),
+            shell.model.SetPositionAndRotation(transform.TransformPoint(port),
                 transform.rotation * Quaternion.Euler(0f, Range(15f, 65f), 0f));
             shell.velocity = motion + transform.right * Range(1.8f, 2.6f)
                 + Vector3.up * Range(2.1f, 2.85f) - transform.forward * Range(.18f, .72f);
             shell.spin = new Vector3(Range(520, 940), Range(-800, 800), Range(620, 1100));
+            if (pistol)
+            {
+                shell.velocity += Vector3.up * Range(.18f, .34f);
+                shell.spin.z *= Range(0f, 1f) < .5f ? -1f : 1f;
+            }
             shell.bounces = 0;
             shell.expires = Time.time + 3f;
             shell.model.gameObject.SetActive(true);
@@ -94,13 +126,13 @@ namespace AllTheGunz
                 Vector3 step = shell.velocity * dt;
                 model.Rotate(shell.spin * dt, Space.World);
                 RaycastHit hit;
-                if (!Physics.SphereCast(model.position, Radius, step.normalized, out hit,
+                if (!Physics.SphereCast(model.position, radius, step.normalized, out hit,
                     step.magnitude, mask, QueryTriggerInteraction.Ignore))
                 {
                     model.position += step;
                     continue;
                 }
-                model.position = hit.point + hit.normal * (Radius + .001f);
+                model.position = hit.point + hit.normal * (radius + .001f);
                 if (shell.bounces == 0 && Time.time >= nextPing)
                 {
                     ReloadFeedback.PlayBrass();

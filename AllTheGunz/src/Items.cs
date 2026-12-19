@@ -57,17 +57,12 @@ namespace AllTheGunz
             if (!source) throw new System.InvalidOperationException("No bolt projectile found.");
             var bullet = PrefabManager.Instance.CreateClonedPrefab(rifle ? "ATG_Projectile556" : "ATG_Projectile9mm", source);
             bullet.GetComponent<Projectile>().m_gravity = 0.35f;
-            foreach (var mesh in bullet.GetComponentsInChildren<MeshRenderer>(true))
-                mesh.enabled = false;
-            if (rifle)
+            foreach (var renderer in bullet.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = false;
+            foreach (var particles in bullet.GetComponentsInChildren<ParticleSystem>(true))
             {
-                foreach (var renderer in bullet.GetComponentsInChildren<Renderer>(true))
-                    renderer.enabled = false;
-                foreach (var particles in bullet.GetComponentsInChildren<ParticleSystem>(true))
-                {
-                    var emission = particles.emission;
-                    emission.enabled = false;
-                }
+                var emission = particles.emission;
+                emission.enabled = false;
             }
             PrefabManager.Instance.AddPrefab(new CustomPrefab(bullet, false));
 
@@ -88,7 +83,7 @@ namespace AllTheGunz
             gun.m_damages = new HitData.DamageTypes { m_pierce = rifle ? 36 : 28 };
             gun.m_damagesPerLevel = new HitData.DamageTypes();
             gun.m_useDurability = true;
-            gun.m_maxDurability = weapon.ItemDrop.m_itemData.m_durability = 300;
+            gun.m_maxDurability = weapon.ItemDrop.m_itemData.m_durability = rifle ? 1500f : 300f;
             gun.m_useDurabilityDrain = 1f;
             gun.m_secondaryAttack = new Attack();
             var attack = gun.m_attack = gun.m_attack.Clone();
@@ -96,21 +91,16 @@ namespace AllTheGunz
             attack.m_attackProjectile = bullet;
             attack.m_requiresReload = attack.m_bowDraw = attack.m_loopingAttack = false;
             attack.m_projectiles = attack.m_projectileBursts = 1;
-            attack.m_attackStamina = 3;
+            attack.m_attackStamina = rifle ? 1f : 3f;
             // Only reduce the shooter's displacement. Target impact is independent.
-            attack.m_recoilPushback *= .2f;
-            if (rifle)
-            {
-                attack.m_attackAnimation = IronwatchFire.Trigger;
-                attack.m_attackChainLevels = attack.m_attackRandomAnimations = 1;
-                attack.m_recoilPushback = 0f;
-                attack.m_attackStamina = 1f;
-                gun.m_startEffect = AudioOnly(gun.m_startEffect);
-                gun.m_triggerEffect = AudioOnly(gun.m_triggerEffect);
-                attack.m_startEffect = AudioOnly(attack.m_startEffect);
-                attack.m_triggerEffect = AudioOnly(attack.m_triggerEffect);
-                attack.m_burstEffect = AudioOnly(attack.m_burstEffect);
-            }
+            attack.m_recoilPushback *= rifle ? 0f : .2f;
+            attack.m_attackAnimation = rifle ? IronwatchFire.Trigger : IronwatchFire.PistolTrigger;
+            attack.m_attackChainLevels = attack.m_attackRandomAnimations = 1;
+            gun.m_startEffect = AudioOnly(gun.m_startEffect);
+            gun.m_triggerEffect = AudioOnly(gun.m_triggerEffect);
+            attack.m_startEffect = AudioOnly(attack.m_startEffect);
+            attack.m_triggerEffect = AudioOnly(attack.m_triggerEffect);
+            attack.m_burstEffect = AudioOnly(attack.m_burstEffect);
             attack.m_launchAngle = 0;
             attack.m_projectileVel = attack.m_projectileVelMin = 160;
             attack.m_projectileAccuracy = attack.m_projectileAccuracyMin = 0.5f;

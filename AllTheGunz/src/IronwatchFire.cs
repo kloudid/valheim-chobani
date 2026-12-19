@@ -7,6 +7,7 @@ namespace AllTheGunz
     internal static class IronwatchFire
     {
         internal const string Trigger = "AllTheGunz_Ironwatch";
+        internal const string PistolTrigger = "AllTheGunz_Pistol9mm";
         internal const float Interval = .10f;
         private static float retryAt;
         private static readonly Func<Player, bool> TakeInput = (Func<Player, bool>)
@@ -33,7 +34,7 @@ namespace AllTheGunz
         [HarmonyPatch(typeof(ZSyncAnimation), "SetTrigger")]
         private static class ProceduralTrigger
         {
-            private static bool Prefix(string name) { return name != Trigger; }
+            private static bool Prefix(string name) { return name != Trigger && name != PistolTrigger; }
         }
 
         [HarmonyPatch(typeof(Humanoid), "StartAttack")]
@@ -43,7 +44,8 @@ namespace AllTheGunz
             {
                 var attack = ___m_currentAttack;
                 if (!__result || __instance != Player.m_localPlayer || attack == null ||
-                    attack.m_attackAnimation != Trigger || !Magazine.IsRifle(__instance.GetCurrentWeapon())) return;
+                    (attack.m_attackAnimation != Trigger && attack.m_attackAnimation != PistolTrigger)
+                    || !Magazine.IsFirearm(__instance.GetCurrentWeapon())) return;
 
                 // Replace the animation event once. OnAttackTrigger owns ammo,
                 // projectile creation and wear. Update normally charges stamina

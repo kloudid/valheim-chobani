@@ -120,6 +120,8 @@ namespace AllTheGunz
             float t = loading ? Magazine.ReloadProgress : 0f;
             float turn = ArmPose.Ease(0f, .20f, t) - ArmPose.Ease(.79f, 1f, t);
             float grasp = ArmPose.Ease(.02f, .22f, t) - ArmPose.Ease(.80f, .97f, t);
+            // Close just before extraction. Release after seating for the palm tap.
+            float hold = ArmPose.Ease(.14f, .23f, t) - ArmPose.Ease(.64f, .705f, t);
             float tap = ArmPose.Ease(.745f, .795f, t) - ArmPose.Ease(.795f, .86f, t);
             if (loading) ReloadFeedback.PlayCues(t, ref nextCue);
 
@@ -143,8 +145,8 @@ namespace AllTheGunz
                 if (head)
                 {
                     beforeTilt = head.localRotation;
-                    head.rotation = Quaternion.AngleAxis(-10f * brace, body.forward) *
-                        Quaternion.AngleAxis(-1.5f * brace, right) * head.rotation;
+                    head.rotation = Quaternion.AngleAxis(-13f * brace, body.forward) *
+                        Quaternion.AngleAxis(.5f * brace, right) * head.rotation;
                     afterTilt = head.localRotation;
                 }
                 afterLean = chest.localRotation;
@@ -165,6 +167,7 @@ namespace AllTheGunz
             float ready = Mathf.Lerp(aim, .74f, turn);
             var butt = arm.position + body.forward * (.135f - .11f * ready)
                 - up * (.115f - .15f * ready) - right * (.084f * ready)
+                + (up * .012f - right * .016f) * (aim * (1f - turn))
                 - rotation * Vector3.forward * (.029f * kick);
             var grip = butt - rotation * new Vector3(0f, .075f, -.314f);
             var correction = rotation * Quaternion.Inverse(transform.rotation);
@@ -183,18 +186,20 @@ namespace AllTheGunz
             // Drop the palm clear of the ribbed underside before tapping the base.
             float windup = ArmPose.Ease(.65f, .745f, t) - ArmPose.Ease(.745f, .795f, t);
             var baseTap = magGrip - transform.up * (.055f * windup - .014f * tap);
-            var target = Vector3.Lerp(transform.TransformPoint(new Vector3(.012f, .041f, .246f)), baseTap, grasp)
+            var palmOffset = transform.TransformVector(new Vector3(-.017f, .028f, .004f)) * hold;
+            var target = Vector3.Lerp(transform.TransformPoint(new Vector3(.012f, .041f, .246f)), baseTap + palmOffset, grasp)
                 - (right * .11f + up * .09f) * Mathf.Sin(Mathf.PI * grasp);
-            var cradle = gripPose.Direction(transform, wrist, palm);
-            var palmDir = Vector3.Slerp(cradle, (body.forward + right * .62f + up * .7f).normalized, grasp);
+            var cradle = gripPose.Direction(transform, wrist, palm, hold);
+            float freeHand = grasp * (1f - hold);
+            var palmDir = Vector3.Slerp(cradle, (body.forward + right * .62f + up * .7f).normalized, freeHand);
             var wristGoal = target - palmDir * Vector3.Distance(wrist.position, palm.position);
             ArmPose.Reach(support, forearm, wrist, wristGoal, -right * (.25f + .8f * grasp) - up, 1f);
             ArmPose.Point(wrist, palm, target - wrist.position, 1f);
-            gripPose.Apply(wrist, 1f - grasp);
+            gripPose.Apply(wrist, 1f - freeHand, hold);
             if (magazine)
             {
                 // While detached, keep the mag with the palm even at maximum reach.
-                var position = Vector3.Lerp(magGrip, palm.position, extract);
+                var position = Vector3.Lerp(magGrip, palm.position - palmOffset, extract);
                 magazine.localPosition = home + transform.InverseTransformVector(position - seated);
             }
             if (pendingFlash && muzzle) muzzle.Fire();
